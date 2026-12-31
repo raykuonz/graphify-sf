@@ -164,6 +164,18 @@ graphify-sf orphans --json
 graphify-sf orphans --types ApexClass,Flow
 graphify-sf orphans --all
 graphify-sf orphans --limit 10
+
+# Impact analysis: what depends on (or is depended on by) a node (read-only)
+graphify-sf impact "AccountService"
+graphify-sf impact "AccountService" --direction reverse --depth 3
+graphify-sf impact "AccountService" --direction forward --depth 2
+graphify-sf impact "AccountService" --direction both --relation calls
+graphify-sf impact "AccountService" --json --graph path/to/graph.json
+
+# Graph diff: compare two graph.json snapshots (read-only)
+graphify-sf diff base/graph.json head/graph.json
+graphify-sf diff base/graph.json head/graph.json --json
+graphify-sf diff base/graph.json head/graph.json --fail-on-change
 ```
 
 All exploration commands accept `--graph <path>` to target a specific `graph.json`.
