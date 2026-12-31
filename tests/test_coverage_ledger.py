@@ -90,6 +90,13 @@ def test_every_analyzer_suffix_is_dispatched_to_the_intended_extractor():
     """A typo'd suffix would give eligible 0, which is 'complete': guard the table against that."""
     import graphify_sf.extract as ex
     from graphify_sf.extract.apex import extract_apex_class, extract_apex_trigger
+    from graphify_sf.extract.config import extract_named_credential
+    from graphify_sf.extract.connector import (
+        extract_custom_permission,
+        extract_email_template,
+        extract_external_credential,
+        extract_lightning_message_channel,
+    )
     from graphify_sf.extract.experience import extract_lwr_content_item
     from graphify_sf.extract.flow import extract_flow
     from graphify_sf.extract.omnistudio import (
@@ -98,11 +105,20 @@ def test_every_analyzer_suffix_is_dispatched_to_the_intended_extractor():
         extract_omni_script,
         extract_omni_ui_card,
     )
+    from graphify_sf.extract.profile import extract_permset, extract_profile
 
     expected = {
         ".cls": extract_apex_class,
         ".trigger": extract_apex_trigger,
         ".flow-meta.xml": extract_flow,
+        ".messageChannel-meta.xml": extract_lightning_message_channel,
+        ".customPermission-meta.xml": extract_custom_permission,
+        ".externalCredential-meta.xml": extract_external_credential,
+        ".email-meta.xml": extract_email_template,
+        ".namedCredential-meta.xml": extract_named_credential,
+        ".permissionset-meta.xml": extract_permset,
+        ".permissionsetgroup-meta.xml": extract_permset,
+        ".profile-meta.xml": extract_profile,
         ".json": extract_lwr_content_item,
         ".os-meta.xml": extract_omni_script,
         ".oip-meta.xml": extract_omni_integration_procedure,
@@ -170,6 +186,7 @@ def test_a_truncated_flow_withholds_the_flow_capability(tmp_path, enabled):
     assert (flow["status"], flow["eligible"], flow["analyzed"], flow["failed"]) == ("partial", 2, 1, 1)
     assert _ledger.derive_capabilities(analysis) == [
         "callout-edges.apex",
+        "connector.references",
         "experience-lwr.references",
         "omnistudio.references",
     ]
@@ -285,6 +302,7 @@ def test_pipeline_writes_the_block_once_at_the_top_level(tmp_path, enabled):
     assert block["capabilities"] == [
         "callout-edges.apex",
         "callout-edges.flow-http",
+        "connector.references",
         "experience-lwr.references",
         "omnistudio.references",
     ]
@@ -299,6 +317,7 @@ def test_default_build_advertises_both_shipped_analyzers(tmp_path):
     assert block["capabilities"] == [
         "callout-edges.apex",
         "callout-edges.flow-http",
+        "connector.references",
         "experience-lwr.references",
         "omnistudio.references",
     ]
@@ -504,6 +523,7 @@ def test_mcp_graph_stats_exposes_analysis_and_capabilities(tmp_path, enabled):
     assert stats["capabilities"] == [
         "callout-edges.apex",
         "callout-edges.flow-http",
+        "connector.references",
         "experience-lwr.references",
         "omnistudio.references",
     ]

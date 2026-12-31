@@ -19,6 +19,20 @@ This project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
     `PermissionSet` (excluding entry-point and container types such as `ApexTrigger` and `CustomObject`).
   - Supports `--graph <path>` (default `graphify-sf-out/graph.json`), `--json`, `--types A,B,C`, `--all`, and
     `--limit N` (caps rows per type in text mode while keeping summary counts full).
+- **Connection-carrying metadata extraction (IT-0703).** Detects and extracts `LightningMessageChannel`
+  (`messageChannels/*.messageChannel-meta.xml`), `CustomPermission` (`customPermissions/*.customPermission-meta.xml`),
+  `ExternalCredential` (`externalCredentials/*.externalCredential-meta.xml`), and `EmailTemplate`
+  (`email/**/<Name>.email-meta.xml` at any folder depth including `unfiled$public/`; `.email` content files are not
+  nodes), labelled with their apiName (file stem).
+  - Extracts `EXTRACTED` edges for LWC `@salesforce/messageChannel/<Channel>__c` (and exact apiName) →
+    `LightningMessageChannel` (`uses`), Aura `<lightning:messageChannel type="<Channel>__c"/>` →
+    `LightningMessageChannel` (`uses`), `PermissionSet` / `Profile` `<customPermissions>` → `CustomPermission`
+    (`references`), `CustomPermission` `<requiredPermission>` → `CustomPermission` (`references`),
+    `NamedCredential` `<externalCredential>` → `ExternalCredential` (`uses`), and `EmailTemplate`
+    `<relatedEntityType>` → existing `CustomObject` (`references`).
+  - References naming absent targets produce no edge and no stub node and are counted in the new
+    `connector.references` coverage ledger analyzer; `PermissionSet.externalCredentialPrincipalAccesses` is
+    deliberately not linked.
 - **Experience Cloud LWR (Digital Experience) extraction (IT-0702).** Detects and extracts modern Enhanced LWR sites:
   `DigitalExperienceBundle` (`digitalExperiences/site/<Workspace>/<Workspace>.digitalExperience-meta.xml`),
   `DigitalExperienceConfig` (`digitalExperienceConfigs/*.digitalExperienceConfig-meta.xml`), and one node per

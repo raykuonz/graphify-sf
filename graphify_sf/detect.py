@@ -102,6 +102,11 @@ _COMPOUND_EXT_MAP = {
     ".oip-meta.xml": SFFileType.OMNISTUDIO,
     ".ouc-meta.xml": SFFileType.OMNISTUDIO,
     ".rpt-meta.xml": SFFileType.OMNISTUDIO,
+    # Connector metadata (IT-0703)
+    ".messageChannel-meta.xml": SFFileType.CONFIG,
+    ".customPermission-meta.xml": SFFileType.CONFIG,
+    ".externalCredential-meta.xml": SFFileType.CONFIG,
+    ".email-meta.xml": SFFileType.CONFIG,
 }
 
 # OmniStudio files are only classified inside their singular or plural metadata directories.
@@ -110,6 +115,13 @@ _OMNI_DIR_MAP: dict[str, frozenset[str]] = {
     ".oip-meta.xml": frozenset({"omniIntegrationProcedure", "omniIntegrationProcedures"}),
     ".ouc-meta.xml": frozenset({"omniUiCard", "omniUiCards"}),
     ".rpt-meta.xml": frozenset({"omniDataTransform", "omniDataTransforms"}),
+}
+
+# Connector metadata files are only classified inside their metadata directories.
+_CONNECTOR_DIR_MAP: dict[str, frozenset[str]] = {
+    ".messageChannel-meta.xml": frozenset({"messageChannel", "messageChannels"}),
+    ".customPermission-meta.xml": frozenset({"customPermission", "customPermissions"}),
+    ".externalCredential-meta.xml": frozenset({"externalCredential", "externalCredentials"}),
 }
 
 _SIMPLE_EXT_MAP = {
@@ -206,12 +218,24 @@ def _is_lwr_content_json(path: Path) -> bool:
     )
 
 
-def _classify_file(path: Path) -> SFFileType | None:
+def _is_email_template_meta(path: Path, root: Path | None = None) -> bool:
+    """Return True if *path* sits inside an ``email/`` metadata folder (at any depth)."""
+    if root is not None:
+        try:
+            return "email" in path.relative_to(root).parent.parts
+        except ValueError:
+            pass
+    return "email" in path.parent.parts
+
+
+def _classify_file(path: Path, root: Path | None = None) -> SFFileType | None:
     """Classify a single file by compound extension."""
     suffix = _compound_suffix(path)
     if suffix in _COMPOUND_EXT_MAP:
-        allowed_dirs = _OMNI_DIR_MAP.get(suffix)
+        allowed_dirs = _OMNI_DIR_MAP.get(suffix) or _CONNECTOR_DIR_MAP.get(suffix)
         if allowed_dirs is not None and path.parent.name not in allowed_dirs:
+            return None
+        if suffix == ".email-meta.xml" and not _is_email_template_meta(path, root):
             return None
         if suffix == ".digitalExperience-meta.xml" and not _is_lwr_bundle_meta(path):
             return None
@@ -567,7 +591,7 @@ def detect(root: Path, *, respect_ignore: bool = True, out_dir: Path | None = No
                 skipped_by_source[reason] = skipped_by_source.get(reason, 0) + 1
                 continue
             # Try SF classification first
-            ftype = _classify_file(path)
+            ftype = _classify_file(path, root)
             if ftype:
                 files[ftype.value].append(str(path))
                 continue

@@ -17,10 +17,25 @@ _SCHEMA_IMPORT_RE = re.compile(r"@salesforce/schema/([\w]+)(?:\.([\w]+))?")
 _LABEL_IMPORT_RE = re.compile(r"@salesforce/label/c\.([\w]+)")
 # D1: @salesforce/resourceUrl/ResourceName
 _RESOURCE_IMPORT_RE = re.compile(r"@salesforce/resourceUrl/([\w]+)")
+# C1 (IT-0703): @salesforce/messageChannel/<Channel>__c (or exact apiName)
+_MESSAGE_CHANNEL_IMPORT_RE = re.compile(
+    r"""\bimport\s+(?:\*\s+as\s+\w+|\{[^}]+\}|\w+)\s+from\s+['"]@salesforce/messageChannel/([A-Za-z0-9_]+)['"]"""
+)
+_JS_STRING_OR_COMMENT_RE = re.compile(
+    r"""'(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*"|`(?:\\.|[^`\\])*`|//[^\n]*|/\*[\s\S]*?\*/"""
+)
 _CHILD_TAG_RE = re.compile(r"<(c-[\w-]+|lightning-[\w-]+)")
 _METHOD_RE = re.compile(r"^\s{4}(\w+)\s*\([^)]*\)\s*\{", re.MULTILINE)
 
 _LWC_KEYWORDS = frozenset({"LightningElement", "NavigationMixin", "Wire", "api", "wire", "track"})
+
+
+def _strip_js_comments(text: str) -> str:
+    """Remove JS // and /* */ comments while leaving string and template literals intact."""
+    return _JS_STRING_OR_COMMENT_RE.sub(
+        lambda m: "" if m.group(0).startswith(("//", "/*")) else m.group(0),
+        text,
+    )
 
 
 def _kebab_to_camel(name: str) -> str:
@@ -165,4 +180,23 @@ def extract_lwc_bundle(bundle_dir: Path) -> dict:
             # lightning-* are platform components — create stub nodes if not seen
             # (keep weight low since these don't produce SF metadata nodes)
 
-    return {"nodes": nodes, "edges": edges}
+    # C1 (IT-0703): scan all bundle *.js files (comments stripped) for @salesforce/messageChannel/ imports.
+    channel_refs: list[str] = []
+    seen_channels: set[str] = set()
+    if bundle_dir.is_dir():
+        for js_path in sorted(bundle_dir.glob("*.js")):
+            try:
+                js_src = js_path.read_text(encoding="utf-8", errors="ignore")
+            except OSError:
+                continue
+            code = _strip_js_comments(js_src)
+            for cm in _MESSAGE_CHANNEL_IMPORT_RE.finditer(code):
+                ch_name = cm.group(1)
+                if ch_name not in seen_channels:
+                    seen_channels.add(ch_name)
+                    channel_refs.append(ch_name)
+
+    if channel_refs:
+        nodes[0]["_connector_channels"] = channel_refs
+
+    return {"nodes": nodes, "edges": edges, "_sites": len(channel_refs), "_unresolved": 0}
