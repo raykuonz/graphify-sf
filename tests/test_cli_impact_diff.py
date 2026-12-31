@@ -707,7 +707,9 @@ def test_p4_1_readme_documents_impact_and_diff():
 def test_p4_2_changelog_unreleased_documents_impact_and_diff():
     """P4.2: CHANGELOG [Unreleased] -> Added mentions both impact and diff commands."""
     changelog = (REPO_ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
-    unreleased_start = changelog.index("## [Unreleased]")
+    unreleased_start = changelog.index(
+        "## ["
+    )  # the latest section: [Unreleased] before a release, the release section after
     next_release = changelog.index("\n## [", unreleased_start + 1)
     unreleased = changelog[unreleased_start:next_release]
 

@@ -394,7 +394,9 @@ def test_p6_2_changelog_unreleased_lists_four_types():
     """P6.2: CHANGELOG [Unreleased] has an Added section naming all four OmniStudio metadata types."""
     changelog = (REPO_ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
 
-    unreleased_start = changelog.index("## [Unreleased]")
+    unreleased_start = changelog.index(
+        "## ["
+    )  # the latest section: [Unreleased] before a release, the release section after
     next_release = changelog.index("\n## [", unreleased_start + 1)
     unreleased = changelog[unreleased_start:next_release]
 

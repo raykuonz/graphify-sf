@@ -382,7 +382,9 @@ def test_p5_2_changelog_unreleased_lists_lwr():
     """P5.2: CHANGELOG [Unreleased] has an Added entry for Experience Cloud LWR."""
     changelog = (REPO_ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
 
-    unreleased_start = changelog.index("## [Unreleased]")
+    unreleased_start = changelog.index(
+        "## ["
+    )  # the latest section: [Unreleased] before a release, the release section after
     next_release = changelog.index("\n## [", unreleased_start + 1)
     unreleased = changelog[unreleased_start:next_release]
 

@@ -543,7 +543,9 @@ def test_p4_1_readme_documents_export_erd():
 def test_p4_2_changelog_unreleased_documents_erd_export():
     """P4.2: CHANGELOG [Unreleased] -> Added mentions the ERD export."""
     changelog = (REPO_ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
-    unreleased_start = changelog.index("## [Unreleased]")
+    unreleased_start = changelog.index(
+        "## ["
+    )  # the latest section: [Unreleased] before a release, the release section after
     next_release = changelog.index("\n## [", unreleased_start + 1)
     unreleased = changelog[unreleased_start:next_release]
 

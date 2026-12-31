@@ -342,7 +342,9 @@ def test_p5_3_changelog_unreleased_added():
     """P5.3: CHANGELOG [Unreleased] -> Added mentions the three types."""
     changelog = (REPO_ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
 
-    unreleased_start = changelog.index("## [Unreleased]")
+    unreleased_start = changelog.index(
+        "## ["
+    )  # the latest section: [Unreleased] before a release, the release section after
     next_release = changelog.index("\n## [", unreleased_start + 1)
     unreleased = changelog[unreleased_start:next_release]
 
