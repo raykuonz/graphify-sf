@@ -9,6 +9,22 @@ This project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+- **Apex `Database.*` DML is now detected (#59).** `Database.insert`, `update`, `upsert`, `delete`, `merge`, and
+  `undelete` (including `AccessLevel.USER_MODE` overloads) resolve their first argument through `_extract_var_types`
+  and emit the same `dml` edge (`INFERRED`, with `operation`) as statement-form DML; unresolvable literals and method
+  calls produce no edge.
+- **Apex Custom Metadata `getAll()` is now detected (#59).** `X__mdt.getAll()` emits the same `reads_config`
+  (`INFERRED`) edge as `X__mdt.getInstance(...)`.
+- **Apex custom field references are now extracted (#59).** Explicit `ObjectName.Field__c` references (`EXTRACTED`,
+  downgraded to `INFERRED` if the field metadata is absent) and `var.Field__c` accesses whose receiver resolves via
+  `_extract_var_types` (`INFERRED`) emit `references` edges to the `CustomField` node (`field_id`). Standard fields
+  and unresolved or chained traversals produce no edges or field nodes.
+- **Unprefixed FlexiPage components now link to local LWCs (#59).** Bare `componentName` values without a non-local
+  namespace prefix (`flexipage:`, `force:`, `lightning:`, `aura:`, `community:`, `runtime_*`, `*__*`) emit a
+  `contains` (`INFERRED`) edge to `lwc/<name>` only when that bundle exists in the scanned project; bare names with no
+  matching local bundle produce no edge.
+
 ### Security
 - **Refreshed `uv.lock` clears 43 advisories across 4 packages** (`filelock` via `pip-audit` → `CacheControl`,
   `pypdf` in the `docs` extra, `opentelemetry-api` via `anthropic`, and `pillow` via `matplotlib`). One unfixed

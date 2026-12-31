@@ -2,10 +2,46 @@
 
 from __future__ import annotations
 
+import re
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
 from ._ids import aura_id, label_id, lwc_id, make_sf_id, object_id, page_id
+
+_BARE_COMPONENT_RE = re.compile(r"^[A-Za-z][A-Za-z0-9_]*$")
+
+
+def _is_bare_local_component(comp_name: str) -> bool:
+    """Return True if *comp_name* is an unprefixed candidate local LWC name.
+
+    Excludes colon-namespaced components (``flexipage:``, ``force:``,
+    ``lightning:``, ``aura:``, ``community:``, ``ns:``), managed-package
+    double-underscore names (``ns__comp``), and Salesforce ``runtime_*``
+    components.
+    """
+    if ":" in comp_name or "__" in comp_name:
+        return False
+    if comp_name.lower().startswith("runtime_"):
+        return False
+    return bool(_BARE_COMPONENT_RE.fullmatch(comp_name))
+
+
+def _local_lwc_bundle_exists(flexipage_path: Path, comp_name: str) -> bool:
+    """Return True if a sibling ``lwc/<comp_name>`` bundle exists next to the flexipages dir."""
+    lwc_dir = flexipage_path.parent.parent / "lwc"
+    if not lwc_dir.is_dir():
+        return False
+    exact = lwc_dir / comp_name
+    if exact.is_dir() and (exact / f"{comp_name}.js").is_file():
+        return True
+    target_lower = comp_name.lower()
+    try:
+        for child in lwc_dir.iterdir():
+            if child.is_dir() and child.name.lower() == target_lower and (child / f"{child.name}.js").is_file():
+                return True
+    except OSError:
+        pass
+    return False
 
 
 def _get_ns(root_el: ET.Element) -> str:
@@ -190,6 +226,8 @@ def extract_flexipage(path: Path) -> dict:
     ]
     edges: list[dict] = []
     seen: set[str] = set()
+    seen_targets: set[str] = set()
+    bare_components: list[str] = []
 
     try:
         tree = ET.parse(str_path)
@@ -211,19 +249,45 @@ def extract_flexipage(path: Path) -> dict:
             if comp_name.startswith("c__"):
                 # c__ prefix → custom LWC
                 normalized = comp_name[3:].replace("__", "_")
-                edges.append(_make_edge(nid, lwc_id(normalized), "contains", "INFERRED", str_path, 0.7))
+                tgt = lwc_id(normalized)
+                if tgt not in seen_targets:
+                    seen_targets.add(tgt)
+                    edges.append(_make_edge(nid, tgt, "contains", "INFERRED", str_path, 0.7))
             elif comp_name.startswith("c:"):
                 inner = comp_name[2:]
                 if inner and inner[0].isupper():
                     # D3: PascalCase after c: → Aura component by Salesforce naming convention
-                    edges.append(_make_edge(nid, aura_id(inner), "contains", "EXTRACTED", str_path))
+                    tgt = aura_id(inner)
+                    if tgt not in seen_targets:
+                        seen_targets.add(tgt)
+                        edges.append(_make_edge(nid, tgt, "contains", "EXTRACTED", str_path))
                 else:
                     # camelCase after c: → LWC (existing behaviour)
-                    edges.append(_make_edge(nid, lwc_id(inner), "contains", "INFERRED", str_path, 0.7))
-            # Other namespace:Component patterns (force:, lightning:, forceCommunity:, etc.)
-            # are standard Salesforce platform components — skip them.
+                    tgt = lwc_id(inner)
+                    if tgt not in seen_targets:
+                        seen_targets.add(tgt)
+                        edges.append(_make_edge(nid, tgt, "contains", "INFERRED", str_path, 0.7))
+            elif _is_bare_local_component(comp_name):
+                # Bare component name with no namespace prefix: link to local LWC
+                # only when a matching lwc/<name> bundle exists in the project
+                # (INFERRED, since a bare name could be a managed-package component).
+                tgt = lwc_id(comp_name)
+                if _local_lwc_bundle_exists(path, comp_name):
+                    if tgt not in seen_targets:
+                        seen_targets.add(tgt)
+                        edges.append(_make_edge(nid, tgt, "contains", "INFERRED", str_path, 0.7))
+                else:
+                    # Stash for Pass 2 in case the LWC bundle lives in another
+                    # package directory of the scanned project.
+                    bare_components.append(comp_name)
+            # Other namespace:Component patterns (force:, lightning:, flexipage:,
+            # aura:, community:, runtime_*, managed-package ns__*, etc.) are
+            # non-local components — skip them.
     except ET.ParseError:
         pass
+
+    if bare_components:
+        nodes[0]["_bare_components"] = bare_components
 
     return {"nodes": nodes, "edges": edges}
 
