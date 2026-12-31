@@ -13,6 +13,10 @@ _CHILD_COMPONENT_RE = re.compile(r"<(c:|lightning:|force:|ui:)\s*([\w-]+)")
 _ENQUEUE_RE = re.compile(r"\$A\.enqueueAction\s*\(\s*(\w+)", re.IGNORECASE)
 _ACTION_GET_RE = re.compile(r'\.get\s*\(\s*["\']c\.(\w+)["\']', re.IGNORECASE)
 _METHOD_RE = re.compile(r"^(\w+)\s*:\s*function\s*\(", re.MULTILINE)
+# C2 (IT-0703): <lightning:messageChannel type="<Channel>__c" .../>
+_XML_COMMENT_RE = re.compile(r"<!--[\s\S]*?-->")
+_MSG_CHANNEL_TAG_RE = re.compile(r"<lightning:messageChannel\b([^>]*)/?>", re.IGNORECASE)
+_TYPE_ATTR_RE = re.compile(r"""\btype\s*=\s*(['"])([^'"]+)\1""", re.IGNORECASE)
 
 
 def _make_edge(src: str, tgt: str, relation: str, confidence: str, source_file: str, weight: float = 1.0) -> dict:
@@ -142,4 +146,26 @@ def extract_aura_bundle(bundle_dir: Path) -> dict:
                 server_method = m.group(1)
                 add_edge(apex_method_id(ctrl_class, server_method), "calls", "INFERRED", 0.7)
 
-    return {"nodes": nodes, "edges": edges}
+    # C2 (IT-0703): scan bundle *.cmp files (comments stripped) for <lightning:messageChannel type="..."/>.
+    channel_refs: list[str] = []
+    seen_channels: set[str] = set()
+    if bundle_dir.is_dir():
+        for cmp_path in sorted(bundle_dir.glob("*.cmp")):
+            try:
+                raw_cmp = cmp_path.read_text(encoding="utf-8", errors="ignore")
+            except OSError:
+                continue
+            uncommented = _XML_COMMENT_RE.sub("", raw_cmp)
+            for tag_m in _MSG_CHANNEL_TAG_RE.finditer(uncommented):
+                type_m = _TYPE_ATTR_RE.search(tag_m.group(1))
+                if not type_m:
+                    continue
+                ch_name = type_m.group(2).strip()
+                if ch_name and not ch_name.startswith("{!") and ch_name not in seen_channels:
+                    seen_channels.add(ch_name)
+                    channel_refs.append(ch_name)
+
+    if channel_refs:
+        nodes[0]["_connector_channels"] = channel_refs
+
+    return {"nodes": nodes, "edges": edges, "_sites": len(channel_refs), "_unresolved": 0}

@@ -53,7 +53,10 @@ def _extract_permissions(path: Path, node_id_fn, sf_type: str) -> dict:
     edges: list[dict] = []
     seen: set[str] = set()
     user_permissions: list[str] = []
+    custom_permissions: list[str] = []
+    seen_custom_perms: set[str] = set()
     stub_node_ids: set[str] = set()
+    failed = False
 
     def add_edge(tgt: str, relation: str, weight: float) -> None:
         key = f"{relation}:{tgt}"
@@ -73,6 +76,7 @@ def _extract_permissions(path: Path, node_id_fn, sf_type: str) -> dict:
         "tabVisibilities",
         "userPermissions",
         "applicationVisibilities",
+        "customPermissions",
     )
 
     try:
@@ -154,6 +158,13 @@ def _extract_permissions(path: Path, node_id_fn, sf_type: str) -> dict:
                                 )
                             add_edge(app_nid, "grants", 0.5)
 
+                    elif current_section == "customPermissions":
+                        cp_name = current_data.get("name")
+                        enabled = current_data.get("enabled", "true").lower() != "false"
+                        if cp_name and enabled and cp_name not in seen_custom_perms:
+                            seen_custom_perms.add(cp_name)
+                            custom_permissions.append(cp_name)
+
                     current_section = None
                     current_data = {}
                     el.clear()
@@ -161,13 +172,17 @@ def _extract_permissions(path: Path, node_id_fn, sf_type: str) -> dict:
                 elif current_section and el.text and el.text.strip():
                     current_data[tag] = el.text.strip()
 
-    except ET.ParseError:
-        pass
+    except (ET.ParseError, OSError):
+        failed = True
 
     if user_permissions:
         nodes[0]["user_permissions"] = user_permissions
+    if custom_permissions:
+        nodes[0]["_connector_custom_perms"] = custom_permissions
 
-    return {"nodes": nodes, "edges": edges}
+    if failed:
+        return {"nodes": nodes, "edges": edges, "_failed": True}
+    return {"nodes": nodes, "edges": edges, "_sites": len(custom_permissions), "_unresolved": 0}
 
 
 def _extract_psg_members(path: Path) -> dict:
@@ -232,13 +247,20 @@ def _extract_psg_members(path: Path) -> dict:
     if muted:
         nodes[0]["muted_permission_sets"] = muted
 
-    # Copy any extra attrs from base node (e.g. user_permissions)
+    # Copy any extra attrs from base node (e.g. user_permissions, _connector_custom_perms)
     if base["nodes"]:
         for k, v in base["nodes"][0].items():
             if k not in nodes[0]:
                 nodes[0][k] = v
 
-    return {"nodes": nodes, "edges": edges}
+    if base.get("_failed"):
+        return {"nodes": nodes, "edges": edges, "_failed": True}
+    return {
+        "nodes": nodes,
+        "edges": edges,
+        "_sites": int(base.get("_sites", 0)),
+        "_unresolved": int(base.get("_unresolved", 0)),
+    }
 
 
 def extract_profile(path: Path) -> dict:

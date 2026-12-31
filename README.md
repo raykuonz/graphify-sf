@@ -606,6 +606,10 @@ graphify-sf check-update . || graphify-sf . --update --no-viz
 | `DigitalExperienceThemeLayout` | `digitalExperiences/site/<Workspace>/sfdc_cms__themeLayout/<apiName>/content.json` | LWR theme layout item; links embedded `c:<name>` LWCs (`uses`) |
 | `DigitalExperienceAppPage` | `digitalExperiences/site/<Workspace>/sfdc_cms__appPage/<apiName>/content.json` | LWR app page item; links `currentThemeId` → active theme (`uses`) |
 | `DigitalExperienceSite` / `BrandingSet` / `Styles` / `LanguageSettings` / `MobilePublisherConfig` | `digitalExperiences/site/<Workspace>/sfdc_cms__*/<apiName>/content.json` | One node per LWR content item folder labelled with its `apiName` (`DigitalExperienceSite`, `DigitalExperienceBrandingSet`, `DigitalExperienceStyles`, `DigitalExperienceLanguageSettings`, `DigitalExperienceMobilePublisherConfig`) |
+| `LightningMessageChannel` | `messageChannels/*.messageChannel-meta.xml` | Lightning Message Service channel node labelled with its apiName (without `__c`); targeted by LWC `@salesforce/messageChannel/<Name>__c` imports and Aura `<lightning:messageChannel type="...">` (`uses`) |
+| `CustomPermission` | `customPermissions/*.customPermission-meta.xml` | Custom permission node; links `<requiredPermission>` → `CustomPermission` (`references`) and targeted by `PermissionSet` / `Profile` `<customPermissions>` (`references`) |
+| `ExternalCredential` | `externalCredentials/*.externalCredential-meta.xml` | External credential node; targeted by `NamedCredential` `<externalCredential>` (`uses`) |
+| `EmailTemplate` | `email/**/<Name>.email-meta.xml` | Email template node labelled with its file stem (supports any folder depth including `unfiled$public/`; `.email` content files are not nodes); links `<relatedEntityType>` → existing `CustomObject` (`references`) |
 
 ### Edge Relations
 
@@ -615,12 +619,12 @@ graphify-sf check-update . || graphify-sf . --update --no-viz
 | `queries` | Apex performs SOQL query on this sObject |
 | `dml` | Apex performs insert/update/delete/upsert on this object |
 | `calls` | Apex class/method calls another class/method, or OmniScript / OmniIntegrationProcedure invokes an Apex remote class |
-| `references` | Apex (including custom fields), Flow, LWC, ValidationRule, Layout, Profile, or OmniDataTransform references this metadata |
+| `references` | Apex (including custom fields), Flow, LWC, ValidationRule, Layout, Profile, PermissionSet (`<customPermissions>` → `CustomPermission`), `CustomPermission` (`<requiredPermission>`), `EmailTemplate` (`<relatedEntityType>` → existing `CustomObject`), or OmniDataTransform references this metadata |
 | `contains` | Parent contains child (Object→Field, Class→Method) |
 | `extends` | Apex class extends a superclass |
 | `implements` | Apex class implements an interface |
 | `invokes` | Flow calls a subflow, Agentforce action calls an Apex class / Flow, OmniScript calls an OmniIntegrationProcedure or OmniDataTransform, or OmniUiCard invokes an OmniIntegrationProcedure |
-| `uses` | LWC embeds a child LWC, QuickAction/OmniScript uses a local LWC bundle, ExternalService uses a NamedCredential, or Experience Cloud LWR items reference a theme, theme layout, or local `c:<name>` LWC |
+| `uses` | LWC embeds a child LWC or imports a `LightningMessageChannel`, Aura subscribes to a `LightningMessageChannel`, QuickAction/OmniScript uses a local LWC bundle, `ExternalService` uses a `NamedCredential`, `NamedCredential` uses an `ExternalCredential`, or Experience Cloud LWR items reference a theme, theme layout, or local `c:<name>` LWC |
 | `routes_to` | Experience Cloud LWR route (`sfdc_cms__route`) maps `routeType` to a same-workspace view (`sfdc_cms__view`) |
 | `makes_callout` | Apex class/trigger or Flow calls a Named Credential, External Service or external host (see below) |
 
@@ -655,8 +659,8 @@ stub node (`stub: true`, no `source_file`); a real node always replaces a stub.
 
 `status` is `complete` when no file failed, `partial` or `failed` otherwise, and `not_run` when the analyzer did not run
 (a merged graph carries statuses only). `capabilities` lists the complete analyzers (currently `callout-edges.apex`,
-`callout-edges.flow-http`, `experience-lwr.references`, and `omnistudio.references`). A graph without the block was never analysed. `unresolved`
-counts call sites, Experience Cloud LWR references, or OmniStudio mentions that did not reach a known target in the project, so when it is above zero read
+`callout-edges.flow-http`, `connector.references`, `experience-lwr.references`, and `omnistudio.references`). A graph without the block was never analysed. `unresolved`
+counts call sites, connector metadata references, Experience Cloud LWR references, or OmniStudio mentions that did not reach a known target in the project, so when it is above zero read
 "nothing calls this target" as a candidate, not a fact. `graphify-sf stats` and the MCP `graph_stats` tool show the
 ledger.
 

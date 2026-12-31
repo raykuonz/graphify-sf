@@ -43,6 +43,13 @@ from .config import (
     extract_remote_site_setting,
     extract_static_resource,
 )
+from .connector import (
+    extract_custom_permission,
+    extract_email_template,
+    extract_external_credential,
+    extract_lightning_message_channel,
+    resolve_connectors,
+)
 from .doc import extract_doc_file
 from .experience import (
     extract_digital_experience_bundle,
@@ -169,6 +176,11 @@ _DISPATCH: dict[str, object] = {
     ".oip-meta.xml": extract_omni_integration_procedure,
     ".ouc-meta.xml": extract_omni_ui_card,
     ".rpt-meta.xml": extract_omni_data_transform,
+    # Connector metadata (IT-0703)
+    ".messageChannel-meta.xml": extract_lightning_message_channel,
+    ".customPermission-meta.xml": extract_custom_permission,
+    ".externalCredential-meta.xml": extract_external_credential,
+    ".email-meta.xml": extract_email_template,
     # Simple extensions
     ".cls": extract_apex_class,
     ".trigger": extract_apex_trigger,
@@ -559,6 +571,20 @@ def extract(
     lwc_dirs = [Path(d) for d in detect_result.get("bundle_dirs", {}).get("lwc", [])]
     aura_dirs = [Path(d) for d in detect_result.get("bundle_dirs", {}).get("aura", [])]
 
+    # Account LWC/Aura bundles in connector.references (C1/C2 channel references).
+    if "connector.references" in eligible_by_analyzer:
+        conn_marker = _ledger.ANALYZERS["connector.references"].get("marker")
+        for bundle_dir in lwc_dirs:
+            entry = bundle_dir / f"{bundle_dir.name}.js"
+            eligible_by_analyzer["connector.references"].add(entry)
+            eligible_paths.add(entry)
+            marker_by_path[entry] = conn_marker
+        for bundle_dir in aura_dirs:
+            entry = bundle_dir / f"{bundle_dir.name}.cmp"
+            eligible_by_analyzer["connector.references"].add(entry)
+            eligible_paths.add(entry)
+            marker_by_path[entry] = conn_marker
+
     # Phase 1: Extract single files
     use_parallel = parallel and len(single_files) > 8
     parallel_failed = False
@@ -622,6 +648,7 @@ def extract(
             result = extract_lwc_bundle(bundle_dir)
             all_nodes.extend(result.get("nodes", []))
             all_edges.extend(result.get("edges", []))
+            _record(bundle_dir / f"{bundle_dir.name}.js", result)
         except Exception as exc:
             print(f"[graphify-sf] WARNING: LWC bundle {bundle_dir}: {exc}", file=sys.stderr)
 
@@ -630,6 +657,7 @@ def extract(
             result = extract_aura_bundle(bundle_dir)
             all_nodes.extend(result.get("nodes", []))
             all_edges.extend(result.get("edges", []))
+            _record(bundle_dir / f"{bundle_dir.name}.cmp", result)
         except Exception as exc:
             print(f"[graphify-sf] WARNING: Aura bundle {bundle_dir}: {exc}", file=sys.stderr)
 
@@ -660,6 +688,15 @@ def extract(
     # Experience Cloud LWR resolution runs before _ensure_stub_nodes so missing
     # views/layouts/themes/LWCs never become stubs and count in the coverage ledger.
     for path, extra in resolve_experience_lwr(all_nodes, all_edges).items():
+        key = Path(path)
+        if key in outcomes:
+            ok, sites, unresolved = outcomes[key]
+            outcomes[key] = (ok, sites, unresolved + extra)
+
+    # Connector metadata resolution (C1-C6) runs before _stub_missing_endpoints and
+    # _ensure_stub_nodes so absent channels/permissions/external credentials/objects
+    # never become stubs and count in the connector.references coverage ledger.
+    for path, extra in resolve_connectors(all_nodes, all_edges).items():
         key = Path(path)
         if key in outcomes:
             ok, sites, unresolved = outcomes[key]

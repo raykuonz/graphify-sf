@@ -113,6 +113,22 @@ def digital_experience_item_id(workspace: str, content_type: str, api_name: str)
     return make_sf_id("dxp", workspace, short_type, api_name)
 
 
+def message_channel_id(name: str) -> str:
+    return make_sf_id("messagechannel", name)
+
+
+def custom_permission_id(name: str) -> str:
+    return make_sf_id("custompermission", name)
+
+
+def external_credential_id(name: str) -> str:
+    return make_sf_id("externalcredential", name)
+
+
+def email_template_id(name: str) -> str:
+    return make_sf_id("emailtemplate", name)
+
+
 _HOST_RE = re.compile(r"[a-z0-9.-]+|[0-9a-f:]+")
 
 

@@ -140,24 +140,40 @@ def extract_custom_metadata_record(path: Path) -> dict:
 
 
 def extract_named_credential(path: Path) -> dict:
-    """Extract a NamedCredential node."""
+    """Extract a NamedCredential node and stage any ``<externalCredential>`` refs (C5)."""
     str_path = str(path)
     stem = path.stem
     if stem.endswith(".namedCredential-meta"):
         stem = stem[: -len(".namedCredential-meta")]
     nid = make_sf_id("namedcredential", stem)
 
-    nodes: list[dict] = [
-        {
-            "id": nid,
-            "label": stem,
-            "sf_type": "NamedCredential",
-            "file_type": "config",
-            "source_file": str_path,
-            "source_location": None,
-        }
-    ]
-    return {"nodes": nodes, "edges": []}
+    node: dict = {
+        "id": nid,
+        "label": stem,
+        "sf_type": "NamedCredential",
+        "file_type": "config",
+        "source_file": str_path,
+        "source_location": None,
+    }
+    ext_creds: list[str] = []
+    seen: set[str] = set()
+    try:
+        tree = ET.parse(str_path)
+        root_el = tree.getroot()
+        ns = _get_ns(root_el)
+        for el in _find_all(root_el, "externalCredential", ns):
+            if el.text:
+                val = el.text.strip()
+                if val and val not in seen:
+                    seen.add(val)
+                    ext_creds.append(val)
+    except (ET.ParseError, FileNotFoundError, OSError):
+        return {"nodes": [node], "edges": [], "_failed": True}
+
+    if ext_creds:
+        node["_connector_ext_creds"] = ext_creds
+
+    return {"nodes": [node], "edges": [], "_sites": len(ext_creds), "_unresolved": 0}
 
 
 def extract_external_service(path: Path) -> dict:
