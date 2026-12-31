@@ -6,7 +6,7 @@ import re
 from pathlib import Path
 
 from ._apex_endpoints import analyze_callouts
-from ._ids import apex_class_id, apex_method_id, flow_id, make_sf_id, object_id, trigger_id
+from ._ids import apex_class_id, apex_method_id, field_id, flow_id, make_sf_id, object_id, trigger_id
 
 # ---------------------------------------------------------------------------
 # Apex regex patterns
@@ -37,6 +37,23 @@ _DML_RE = re.compile(
     re.IGNORECASE,
 )
 
+# Method-form DML: Database.insert(x, ...), Database.update(x, AccessLevel.USER_MODE), etc.
+# Require the first argument to be a bare identifier followed by `,` or `)` so
+# method calls (`Database.insert(getRecords(), ...)`) and inline constructors
+# (`Database.insert(new Account(), ...)`) are never misread as variable names.
+_DATABASE_DML_RE = re.compile(
+    r"\bDatabase\s*\.\s*(insert|update|delete|upsert|merge|undelete)\s*\(\s*(\w+)\s*(?=[,)])",
+    re.IGNORECASE,
+)
+
+# Explicit custom field references: ObjectName.Field__c or resolvedVar.Field__c.
+# Negative lookbehind prevents matching chained property traversals (e.g. a.Parent.Field__c
+# or a.Account__r.Field__c), and negative lookahead excludes method calls.
+_CUSTOM_FIELD_ACCESS_RE = re.compile(
+    r"(?<!\.)\b([A-Za-z]\w*)\s*\.\s*([A-Za-z]\w*__c)\b(?!\s*\()",
+    re.IGNORECASE,
+)
+
 _CALL_RE = re.compile(r"(\w+)\.(\w+)\s*\(")
 
 _TRIGGER_RE = re.compile(
@@ -50,21 +67,22 @@ _FLOW_INVOKE_RE = re.compile(r"Flow\.Interview\.(\w+)", re.IGNORECASE)
 # A5: EventBus.publish(new SomeEvent__e(...)) — extract the platform event type name
 _EVENT_BUS_PUBLISH_RE = re.compile(r"EventBus\.publish\s*\(\s*new\s+(\w+__e)\s*\(", re.IGNORECASE)
 
-# A6: Custom Metadata type access: SomeType__mdt.getInstance(...)
-_CUSTOM_MDT_ACCESS_RE = re.compile(r"\b(\w+__mdt)\s*\.\s*getInstance\s*\(", re.IGNORECASE)
+# A6: Custom Metadata type access: SomeType__mdt.getInstance(...) or .getAll()
+_CUSTOM_MDT_ACCESS_RE = re.compile(r"\b(\w+__mdt)\s*\.\s*(?:getInstance|getAll)\s*\(", re.IGNORECASE)
 
 # A6: Custom Settings access: SomeType__c.getInstance(...) or .getOrgDefaults(...)
 _CUSTOM_SETTING_ACCESS_RE = re.compile(r"\b(\w+__c)\s*\.\s*(?:getInstance|getOrgDefaults)\s*\(", re.IGNORECASE)
 
-# Variable declaration patterns used to resolve DML operands to their declared SObject type.
-# Simple: TypeName varName [= ...] ; or TypeName varName , or TypeName varName )
+# Variable declaration patterns used to resolve DML operands and field receivers
+# to their declared SObject type.
+# Simple: TypeName varName [= ...] ; or , or : (for-each) or ) — also TypeName[] varName
 _VAR_DECL_SIMPLE_RE = re.compile(
-    r"\b([A-Z]\w*)\s+([a-z]\w*)\s*(?=[=;,)])",
+    r"\b([A-Z]\w*)(?:\s*\[\s*\])?\s+([a-z]\w*)\s*(?=[=;,:)])",
     re.MULTILINE,
 )
-# Generic: List<T>/Set<T>/Map<K,V> varName [= ...] ; or , or )
+# Generic: List<T>/Set<T>/Map<K,V> varName [= ...] ; or , or : or )
 _VAR_DECL_GENERIC_RE = re.compile(
-    r"\b(?:List|Set|Map)\s*<([^>]+)>\s+([a-z]\w*)\s*(?=[=;,)])",
+    r"\b(?:List|Set|Map)\s*<([^>]+)>\s+([a-z]\w*)\s*(?=[=;,:)])",
     re.IGNORECASE | re.MULTILINE,
 )
 
@@ -241,6 +259,27 @@ def _matching_brace_end(text: str, open_pos: int) -> int:
         if ch == "{":
             depth += 1
         elif ch == "}":
+            depth -= 1
+            if depth == 0:
+                return i + 1
+        i += 1
+    return n
+
+
+def _matching_bracket_end(text: str, open_pos: int) -> int:
+    """Return the index just past the ``]`` matching the ``[`` at *open_pos*.
+
+    Assumes *text* has already been scrubbed of comments/strings so every
+    literal ``[``/``]`` is real code. Falls back to ``len(text)`` if unbalanced.
+    """
+    depth = 0
+    n = len(text)
+    i = open_pos
+    while i < n:
+        ch = text[i]
+        if ch == "[":
+            depth += 1
+        elif ch == "]":
             depth -= 1
             if depth == 0:
                 return i + 1
@@ -555,9 +594,13 @@ def extract_apex_class(path: Path) -> dict:
                     }
                 )
 
-    # SOQL → queries edges
+    # SOQL → queries edges (also record bracket-balanced SOQL spans so
+    # relationship traversals inside SOQL like `Parent.Status__c` are not
+    # mistaken for static `Object.Field__c` Apex references).
     seen_soql_targets: set[str] = set()
+    soql_spans: list[tuple[int, int]] = []
     for sm in _SOQL_RE.finditer(scrubbed):
+        soql_spans.append((sm.start(), _matching_bracket_end(scrubbed, sm.start())))
         obj_name = sm.group(1)
         if obj_name.lower() not in _APEX_KEYWORDS and obj_name not in seen_soql_targets:
             seen_soql_targets.add(obj_name)
@@ -572,11 +615,14 @@ def extract_apex_class(path: Path) -> dict:
             )
 
     # DML → dml edges. Each edge carries an "operation" field (insert→create, etc.).
+    # Covers both statement form (`insert acc;`) and method form
+    # (`Database.insert(acc, AccessLevel.USER_MODE)`).
     # Resolution order for the DML operand:
-    #   (a) look up the varName→Type map built by _extract_var_types;
-    #   (b) if the operand is already PascalCase and not a keyword, use it directly
-    #       (backward-compat: handles `insert Account;` style);
-    #   (c) otherwise skip — no edge for unresolvable variables (honesty).
+    #   (a) look up the varName→Type map built by _extract_var_types (scoped to
+    #       the innermost enclosing method plus class-level fields);
+    #   (b) for statement form only, if the operand is already PascalCase and not
+    #       a keyword, use it directly (backward-compat: `insert Account;` style);
+    #   (c) otherwise skip — no edge for unresolvable operands (honesty).
     # Dedup by (resolved_type, operation) so insert+update on the same object → two edges.
     _DML_VERB_TO_OP = {
         "insert": "create",
@@ -586,34 +632,46 @@ def extract_apex_class(path: Path) -> dict:
         "merge": "merge",
         "undelete": "undelete",
     }
-    # Class-wide fallback map for DML that lives outside any detected method
+    # Declarations outside method bodies (class fields) so methods can resolve
+    # instance/static SObject fields without leaking locals across sibling methods.
+    class_body_chars = list(scrubbed)
+    for region_start, region_end, _ in method_regions:
+        for idx in range(region_start, region_end):
+            if class_body_chars[idx] != "\n":
+                class_body_chars[idx] = " "
+    class_field_var_types = _extract_var_types("".join(class_body_chars))
+    # Class-wide fallback map for code that lives outside any detected method
     # body (e.g. constructors or static initializers _METHOD_RE misses).
     class_var_types = _extract_var_types(scrubbed)
-    seen_dml_ops: set[tuple[str, str]] = set()
-    for dm in _DML_RE.finditer(scrubbed):
-        operation = _DML_VERB_TO_OP[dm.group(1).lower()]
-        obj_var = dm.group(2)
-        if obj_var.lower() in _APEX_KEYWORDS:
-            continue
-        # Resolve against the innermost enclosing method's var map so two
-        # methods that reuse a local name with different types don't collide.
-        var_types = class_var_types
-        best_span = None
+
+    def _resolve_var_type(var_name: str, pos: int) -> str | None:
+        """Resolve *var_name* at offset *pos* using innermost method scope + class fields."""
+        best_span: int | None = None
+        best_vars: dict[str, str] | None = None
         for region_start, region_end, region_vars in method_regions:
-            if region_start <= dm.start() < region_end:
+            if region_start <= pos < region_end:
                 span = region_end - region_start
                 if best_span is None or span < best_span:
                     best_span = span
-                    var_types = region_vars
-        resolved_type = var_types.get(obj_var)
+                    best_vars = region_vars
+        if best_vars is not None:
+            return best_vars.get(var_name) or class_field_var_types.get(var_name)
+        return class_var_types.get(var_name)
+
+    seen_dml_ops: set[tuple[str, str]] = set()
+
+    def _record_dml(verb: str, obj_var: str, pos: int, *, allow_pascal_fallback: bool) -> None:
+        operation = _DML_VERB_TO_OP[verb.lower()]
+        if obj_var.lower() in _APEX_KEYWORDS:
+            return
+        resolved_type = _resolve_var_type(obj_var, pos)
         if resolved_type is None:
-            # Fallback: operand is itself PascalCase — treat as the type name
-            if obj_var[0].isupper():
+            if allow_pascal_fallback and obj_var[0].isupper():
                 resolved_type = obj_var
             else:
-                continue  # lowercase variable with no declaration — skip
+                return  # unresolvable variable/argument — skip
         if resolved_type.lower() in _APEX_KEYWORDS:
-            continue  # primitive or system type — not a DML-able SObject
+            return  # primitive or system type — not a DML-able SObject
         key = (resolved_type, operation)
         if key not in seen_dml_ops:
             seen_dml_ops.add(key)
@@ -627,6 +685,58 @@ def extract_apex_class(path: Path) -> dict:
             )
             edge["operation"] = operation
             edges.append(edge)
+
+    for dm in _DML_RE.finditer(scrubbed):
+        _record_dml(dm.group(1), dm.group(2), dm.start(), allow_pascal_fallback=True)
+    for dm in _DATABASE_DML_RE.finditer(scrubbed):
+        _record_dml(dm.group(1), dm.group(2), dm.start(), allow_pascal_fallback=False)
+
+    # Apex → CustomField references: explicit `ObjectName.Field__c` (EXTRACTED;
+    # cross-ref pass downgrades if the CustomField node is absent) or
+    # `var.Field__c` where `var` resolves via `_extract_var_types` (INFERRED).
+    # Standard fields (no `__c` suffix) and unresolvable receivers emit no edge.
+    def _in_soql(pos: int) -> bool:
+        return any(s <= pos < e for s, e in soql_spans)
+
+    def _preceded_by_colon(pos: int) -> bool:
+        j = pos - 1
+        while j >= 0 and scrubbed[j] in " \t":
+            j -= 1
+        return j >= 0 and scrubbed[j] == ":"
+
+    field_refs: dict[str, str] = {}  # field_nid -> confidence ("EXTRACTED" beats "INFERRED")
+    for fm in _CUSTOM_FIELD_ACCESS_RE.finditer(scrubbed):
+        lhs = fm.group(1)
+        field_name = fm.group(2)
+        if lhs.lower() in _APEX_KEYWORDS or lhs.lower().endswith("__r"):
+            continue
+        pos = fm.start(1)
+        in_soql = _in_soql(pos)
+        if in_soql and not _preceded_by_colon(pos):
+            # Inside `[SELECT ...]` without a leading `:` this is a SOQL
+            # relationship traversal (e.g. `Parent.Status__c`), not a static
+            # SObject reference.
+            continue
+        is_explicit_sobject = lhs[0].isupper() or lhs.lower().endswith(("__c", "__mdt", "__e", "__x", "__b"))
+        if not is_explicit_sobject:
+            resolved_obj = _resolve_var_type(lhs, pos)
+            if not resolved_obj or resolved_obj.lower() in _APEX_KEYWORDS or resolved_obj.lower().endswith("__r"):
+                continue
+            conf = "INFERRED"
+        else:
+            if in_soql:
+                continue  # explicit SObject name is not a SOQL bind variable
+            resolved_obj = lhs
+            conf = "EXTRACTED"
+        tgt_id = field_id(resolved_obj, field_name)
+        if field_refs.get(tgt_id) != "EXTRACTED":
+            field_refs[tgt_id] = conf
+
+    for tgt_id, conf in field_refs.items():
+        if conf == "EXTRACTED":
+            edges.append(_make_edge(class_nid, tgt_id, "references", "EXTRACTED", str_path))
+        else:
+            edges.append(_make_edge(class_nid, tgt_id, "references", "INFERRED", str_path, confidence_score=0.7))
 
     # Apex → Flow invocations via Flow.Interview.FlowName
     seen_flow_invokes: set[str] = set()

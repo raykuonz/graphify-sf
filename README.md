@@ -595,7 +595,7 @@ graphify-sf check-update . || graphify-sf . --update --no-viz
 | `queries` | Apex performs SOQL query on this sObject |
 | `dml` | Apex performs insert/update/delete/upsert on this object |
 | `calls` | Apex class/method calls another class/method |
-| `references` | Flow, Layout, or Profile references this metadata |
+| `references` | Apex (including custom fields), Flow, LWC, ValidationRule, Layout, or Profile references this metadata |
 | `contains` | Parent contains child (Object→Field, Class→Method) |
 | `extends` | Apex class extends a superclass |
 | `implements` | Apex class implements an interface |

@@ -332,10 +332,38 @@ def _resolve_cross_references(nodes: list, edges: list) -> tuple[list, list]:
     metadata during Apex extraction are turned into proper edges.
     """
     known_ids: set[str] = {n["id"] for n in nodes}
+    known_lwc_ids: set[str] = {n["id"] for n in nodes if n.get("sf_type") == "LWCComponent"}
+    existing_contains: set[tuple[str, str]] = {
+        (e.get("source", ""), e.get("target", "")) for e in edges if e.get("relation") == "contains"
+    }
 
-    # Process raw_calls from Apex nodes
+    # Process raw_calls from Apex nodes and bare component refs from FlexiPage nodes
     additional_edges: list[dict] = []
     for node in nodes:
+        bare_comps = node.pop("_bare_components", None)
+        if bare_comps:
+            from ._ids import lwc_id
+
+            src_id = node["id"]
+            source_file = node.get("source_file", "")
+            for comp_name in bare_comps:
+                tgt_id = lwc_id(comp_name)
+                if tgt_id in known_lwc_ids and (src_id, tgt_id) not in existing_contains:
+                    existing_contains.add((src_id, tgt_id))
+                    additional_edges.append(
+                        {
+                            "source": src_id,
+                            "target": tgt_id,
+                            "relation": "contains",
+                            "confidence": "INFERRED",
+                            "source_file": source_file,
+                            "source_location": None,
+                            "weight": 0.7,
+                            "_src": src_id,
+                            "_tgt": tgt_id,
+                        }
+                    )
+
         raw_calls = node.pop("_raw_calls", None)
         if not raw_calls:
             continue
