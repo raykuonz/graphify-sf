@@ -1,0 +1,4 @@
+<aura:component implements="forceCommunity:availableForAllPageTypes" access="global">
+    <aura:attribute name="headline" type="String" default="Welcome" />
+    <div class="hero-banner">{!v.headline}</div>
+</aura:component>
