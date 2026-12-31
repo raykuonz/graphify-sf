@@ -58,6 +58,11 @@ ANALYZERS: dict[str, dict] = {
         "enabled": True,
         "marker": "_sites",
     },
+    "translations.references": {
+        "suffixes": (".translation-meta.xml",),
+        "enabled": True,
+        "marker": "_sites",
+    },
 }
 
 # Worst to best. A merge keeps the lowest rank.

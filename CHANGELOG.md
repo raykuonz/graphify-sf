@@ -10,6 +10,15 @@ This project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 ### Added
+- **Translations metadata extraction (IT-0709).** Detects and extracts `Translations` nodes from
+  `translations/*.translation-meta.xml`, labelled with the language code file stem (e.g. `de`, `en_GB`).
+  - Extracts deduplicated `EXTRACTED` `references` edges from `Translations` to existing `CustomLabel`
+    (`<customLabels><name>`), `CustomTab` (`<customTabs><name>`), `CustomApplication` (`<customApplications><name>`),
+    and `QuickAction` (`<quickActions><name>`) nodes, reusing their existing node identities without creating
+    duplicate nodes or nodes for `<label>` text.
+  - Unresolved names pointing to targets absent from the project produce no edge and no stub node and are counted once
+    per unresolved name in the new `translations.references` coverage ledger analyzer.
+  - `<customObjects>` / `<fields>`, `<reportTypes>`, and `globalValueSetTranslations` are deliberately out of scope.
 - **`graphify-sf impact` and `graphify-sf diff` read-only analysis commands (IT-0706).**
   - `graphify-sf impact "<name>"` runs bounded, direction-aware BFS impact analysis (`--direction reverse|forward|both`,
     default `reverse`; `--depth N`, default `3`; `--relation R`; `--json`; `--graph <path>`) sharing the traversal

@@ -145,6 +145,10 @@ def gen_ai_prompt_template_id(name: str) -> str:
     return make_sf_id("genaiprompttemplate", name)
 
 
+def translations_id(lang: str) -> str:
+    return make_sf_id("translations", lang)
+
+
 _HOST_RE = re.compile(r"[a-z0-9.-]+|[0-9a-f:]+")
 
 

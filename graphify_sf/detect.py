@@ -111,6 +111,8 @@ _COMPOUND_EXT_MAP = {
     ".platformEventChannel-meta.xml": SFFileType.CONFIG,
     ".platformEventChannelMember-meta.xml": SFFileType.CONFIG,
     ".genAiPromptTemplate-meta.xml": SFFileType.AGENTFORCE,
+    # Translations (IT-0709)
+    ".translation-meta.xml": SFFileType.CONFIG,
 }
 
 # OmniStudio files are only classified inside their singular or plural metadata directories.
@@ -133,6 +135,11 @@ _EVENTS_PROMPTS_DIR_MAP: dict[str, frozenset[str]] = {
     ".platformEventChannel-meta.xml": frozenset({"platformEventChannel", "platformEventChannels"}),
     ".platformEventChannelMember-meta.xml": frozenset({"platformEventChannelMember", "platformEventChannelMembers"}),
     ".genAiPromptTemplate-meta.xml": frozenset({"genAiPromptTemplate", "genAiPromptTemplates"}),
+}
+
+# Translation files are only classified inside their metadata directory.
+_TRANSLATIONS_DIR_MAP: dict[str, frozenset[str]] = {
+    ".translation-meta.xml": frozenset({"translation", "translations"}),
 }
 
 _SIMPLE_EXT_MAP = {
@@ -254,7 +261,10 @@ def _classify_file(path: Path, root: Path | None = None) -> SFFileType | None:
     suffix = _compound_suffix(path)
     if suffix in _COMPOUND_EXT_MAP:
         allowed_dirs = (
-            _OMNI_DIR_MAP.get(suffix) or _CONNECTOR_DIR_MAP.get(suffix) or _EVENTS_PROMPTS_DIR_MAP.get(suffix)
+            _OMNI_DIR_MAP.get(suffix)
+            or _CONNECTOR_DIR_MAP.get(suffix)
+            or _EVENTS_PROMPTS_DIR_MAP.get(suffix)
+            or _TRANSLATIONS_DIR_MAP.get(suffix)
         )
         if allowed_dirs is not None and path.parent.name not in allowed_dirs:
             return None

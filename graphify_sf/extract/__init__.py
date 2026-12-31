@@ -93,6 +93,7 @@ from .reporting import (
 )
 from .rules import extract_duplicate_rule, extract_matching_rule, extract_restriction_rule
 from .sharing import extract_sharing_rules, extract_sharing_set
+from .translations import extract_translations, resolve_translations
 from .visualforce import extract_vf_component, extract_vf_page
 
 # F2: detect managed-package namespace prefix (e.g. "npsp__Name" → namespace="npsp")
@@ -195,6 +196,8 @@ _DISPATCH: dict[str, object] = {
     ".platformEventChannel-meta.xml": extract_platform_event_channel,
     ".platformEventChannelMember-meta.xml": extract_platform_event_channel_member,
     ".genAiPromptTemplate-meta.xml": extract_gen_ai_prompt_template,
+    # Translations (IT-0709)
+    ".translation-meta.xml": extract_translations,
     # Simple extensions
     ".cls": extract_apex_class,
     ".trigger": extract_apex_trigger,
@@ -733,6 +736,15 @@ def extract(
     # _ensure_stub_nodes so absent channels/objects never become stubs and count in the
     # platform-events.references coverage ledger.
     for path, extra in resolve_platform_events(all_nodes, all_edges).items():
+        key = Path(path)
+        if key in outcomes:
+            ok, sites, unresolved = outcomes[key]
+            outcomes[key] = (ok, sites, unresolved + extra)
+
+    # Translations resolution (T1-T5) runs before _stub_missing_endpoints and
+    # _ensure_stub_nodes so absent labels/tabs/apps/quickActions never become stubs
+    # and count in the translations.references coverage ledger.
+    for path, extra in resolve_translations(all_nodes, all_edges).items():
         key = Path(path)
         if key in outcomes:
             ok, sites, unresolved = outcomes[key]
