@@ -9,6 +9,17 @@ This project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Security
+- **Refreshed `uv.lock` clears 43 advisories across 4 packages** (`filelock` via `pip-audit` → `CacheControl`,
+  `pypdf` in the `docs` extra, `opentelemetry-api` via `anthropic`, and `pillow` via `matplotlib`). One unfixed
+  `pillow` advisory remains (`CVE-2026-137940` / `GHSA-rr9w-vmjp-9cg9`), with no upstream release yet; `pillow` is
+  only pulled in transitively by `matplotlib` in the `svg` extra and is not used by graphify-sf itself.
+
+### Changed
+- **Raised `pypdf` floor from `>=6.19` to `>=7.2.0`** in `[docs]`/`[all]` for `CVE-2026-150312` (`pypdf` 6.21.x is
+  vulnerable). The refreshed lock also updates major/minor locked versions including `anthropic` 2.x, `openai` 3.77,
+  `watchdog` 7, `pypdf` 7.4, and `numpy` 2.6.
+
 ---
 
 ## [0.6.1] — 2026-10-30
