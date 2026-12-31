@@ -853,6 +853,36 @@ def _cmd_stats(graph_path: Path) -> None:
         print(f"  {deg:4d}  {label}{type_tag}")
 
 
+def _cmd_orphans(
+    graph_path: Path,
+    *,
+    as_json: bool = False,
+    types: set[str] | None = None,
+    include_all: bool = False,
+    limit: int | None = None,
+) -> None:
+    """Report metadata components that nothing points at (read-only)."""
+    from graphify_sf.orphans import find_orphans, format_orphans_json, format_orphans_text
+
+    if not graph_path.exists() or not graph_path.is_file():
+        print(f"error: graph not found: {graph_path}", file=sys.stderr)
+        sys.exit(1)
+
+    try:
+        G, raw = _load_graph_from_json(graph_path)
+        if not isinstance(raw, dict) or not isinstance(raw.get("nodes"), list):
+            raise ValueError("graph.json must be a JSON object with a 'nodes' list")
+    except Exception as exc:
+        print(f"error: could not read graph {graph_path}: {exc}", file=sys.stderr)
+        sys.exit(1)
+
+    report = find_orphans(G, types=types, include_all=include_all)
+    if as_json:
+        print(format_orphans_json(report))
+    else:
+        print(format_orphans_text(report, limit=limit))
+
+
 def _cmd_check_update(target: Path, out_dir: Path) -> None:
     """Dry-run diff: report what files have changed since last run without extracting."""
     from graphify_sf.detect import detect_incremental, load_manifest
@@ -1875,6 +1905,13 @@ def main() -> None:
         print("  graphify-sf stats                 detailed graph statistics (type distribution, density)")
         print("    --graph <path>                   explicit graph.json path")
         print()
+        print("  graphify-sf orphans               report components nothing points at (read-only)")
+        print("    --graph <path>                   explicit graph.json path")
+        print("    --json                           output report as JSON")
+        print("    --types A,B,C                    override scope with comma-separated sf_types")
+        print("    --all                            include every sf_type in scope")
+        print("    --limit N                        cap listed rows per type in text mode")
+        print()
         print("  graphify-sf export <format>       re-export from existing graph.json")
         print("    formats: html, obsidian, graphml, cypher, neo4j, json, wiki, svg, tree, callflow-html")
         print("    --graph <path>                   explicit graph.json path")
@@ -2068,6 +2105,93 @@ def main() -> None:
         _cmd_stats(graph_path)
         return
 
+    # ── orphans ────────────────────────────────────────────────────
+    if cmd == "orphans":
+        graph_path = Path(_default_graph_path())
+        as_json = False
+        include_all = False
+        selected_types: set[str] | None = None
+        limit: int | None = None
+
+        i = 1
+        while i < len(args):
+            a = args[i]
+            if a in ("-h", "--help"):
+                print("Usage: graphify-sf orphans [--graph <path>] [--json] [--types A,B,C] [--all] [--limit N]")
+                return
+            if a == "--graph":
+                if i + 1 >= len(args):
+                    print("error: --graph requires a path argument", file=sys.stderr)
+                    sys.exit(1)
+                graph_path = Path(args[i + 1])
+                i += 2
+            elif a.startswith("--graph="):
+                graph_path = Path(a.split("=", 1)[1])
+                i += 1
+            elif a == "--json":
+                as_json = True
+                i += 1
+            elif a == "--all":
+                include_all = True
+                i += 1
+            elif a == "--types":
+                if i + 1 >= len(args):
+                    print("error: --types requires a comma-separated list of sf_types", file=sys.stderr)
+                    sys.exit(1)
+                raw_types = [t.strip() for t in args[i + 1].split(",") if t.strip()]
+                if not raw_types:
+                    print("error: --types must specify at least one sf_type", file=sys.stderr)
+                    sys.exit(1)
+                selected_types = (selected_types or set()) | set(raw_types)
+                i += 2
+            elif a.startswith("--types="):
+                raw_types = [t.strip() for t in a.split("=", 1)[1].split(",") if t.strip()]
+                if not raw_types:
+                    print("error: --types must specify at least one sf_type", file=sys.stderr)
+                    sys.exit(1)
+                selected_types = (selected_types or set()) | set(raw_types)
+                i += 1
+            elif a == "--limit":
+                if i + 1 >= len(args):
+                    print("error: --limit requires an integer argument", file=sys.stderr)
+                    sys.exit(1)
+                try:
+                    limit = int(args[i + 1])
+                except ValueError:
+                    print(f"error: --limit must be an integer, got '{args[i + 1]}'", file=sys.stderr)
+                    sys.exit(1)
+                if limit < 0:
+                    print("error: --limit must be >= 0", file=sys.stderr)
+                    sys.exit(1)
+                i += 2
+            elif a.startswith("--limit="):
+                val = a.split("=", 1)[1]
+                try:
+                    limit = int(val)
+                except ValueError:
+                    print(f"error: --limit must be an integer, got '{val}'", file=sys.stderr)
+                    sys.exit(1)
+                if limit < 0:
+                    print("error: --limit must be >= 0", file=sys.stderr)
+                    sys.exit(1)
+                i += 1
+            else:
+                print(f"error: unknown option '{a}' for orphans", file=sys.stderr)
+                sys.exit(1)
+
+        if include_all and selected_types is not None:
+            print("error: --all and --types cannot be combined", file=sys.stderr)
+            sys.exit(1)
+
+        _cmd_orphans(
+            graph_path,
+            as_json=as_json,
+            types=selected_types,
+            include_all=include_all,
+            limit=limit,
+        )
+        return
+
     # ── merge-driver ────────────────────────────────────────────────
     if cmd == "merge-driver":
         if len(args) < 2:
@@ -2172,6 +2296,7 @@ def main() -> None:
         "watch",
         "serve",
         "stats",
+        "orphans",
         "merge-driver",
     ):
         # Positional arg: SFDX project path

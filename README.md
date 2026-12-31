@@ -156,6 +156,14 @@ graphify-sf explain "Account" --relation invokes
 # Detailed graph statistics: type distribution, edge relations, density
 graphify-sf stats
 graphify-sf stats --graph path/to/graph.json
+
+# Orphan report: components nothing points at (read-only)
+graphify-sf orphans
+graphify-sf orphans --graph path/to/graph.json
+graphify-sf orphans --json
+graphify-sf orphans --types ApexClass,Flow
+graphify-sf orphans --all
+graphify-sf orphans --limit 10
 ```
 
 All exploration commands accept `--graph <path>` to target a specific `graph.json`.
