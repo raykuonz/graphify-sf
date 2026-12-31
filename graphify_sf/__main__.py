@@ -1989,7 +1989,7 @@ def main() -> None:
         print("    --fail-on-change                 exit 1 when anything was added or removed (CI)")
         print()
         print("  graphify-sf export <format>       re-export from existing graph.json")
-        print("    formats: html, obsidian, graphml, cypher, neo4j, json, wiki, svg, tree, callflow-html")
+        print("    formats: html, obsidian, graphml, cypher, neo4j, json, wiki, svg, tree, callflow-html, erd")
         print("    --graph <path>                   explicit graph.json path")
         print("    --out <dir>                      output directory")
         print("    neo4j: --push                    push directly to a running Neo4j instance")
@@ -2748,7 +2748,7 @@ def main() -> None:
     if cmd == "export":
         if len(args) < 2:
             print(
-                "Usage: graphify-sf export <html|obsidian|graphml|cypher|json> [--graph path] [--out dir]",
+                "Usage: graphify-sf export <html|obsidian|graphml|cypher|json|erd> [--graph path] [--out dir]",
                 file=sys.stderr,
             )
             sys.exit(1)
@@ -2773,6 +2773,15 @@ def main() -> None:
                 i += 1
             else:
                 i += 1
+
+        if fmt == "erd":
+            G_erd = _load_validated_graph(graph_path)
+            from graphify_sf.export import to_erd
+
+            out_path = out_dir / "erd.md"
+            n_entities, n_rels = to_erd(G_erd, str(out_path))
+            print(f"erd.md written to {out_path} ({n_entities} entities, {n_rels} relationships)")
+            return
 
         if not graph_path.exists():
             print(f"error: graph not found: {graph_path}", file=sys.stderr)
@@ -2912,7 +2921,7 @@ def main() -> None:
 
         else:
             print(
-                f"error: unknown export format '{fmt}'. Use: html, obsidian, graphml, cypher, neo4j, json, wiki, svg, tree, callflow-html",
+                f"error: unknown export format '{fmt}'. Use: html, obsidian, graphml, cypher, neo4j, json, wiki, svg, tree, callflow-html, erd",
                 file=sys.stderr,
             )
             sys.exit(1)

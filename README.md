@@ -25,7 +25,7 @@ The result is a knowledge graph an architect can explore, an LLM can ground its 
 - **Reference file support:** indexes `.md`, `.txt`, `.pdf`, `.xlsx`, `.docx`, and images alongside SF metadata. Headings become sub-nodes, and SF component mentions create cross-reference edges.
 - **Community detection:** Louvain/Leiden clustering surfaces cross-metadata couplings you wouldn't think to ask about.
 - **Interactive HTML visualization:** force-directed graph with search, community filtering, and a node inspector.
-- **Many export formats:** HTML, SVG, Mermaid call-flow, D3 tree, Obsidian vault, GraphML, Cypher/Neo4j, JSON, and Markdown wiki.
+- **Many export formats:** HTML, SVG, Mermaid call-flow, Mermaid ERD, D3 tree, Obsidian vault, GraphML, Cypher/Neo4j, JSON, and Markdown wiki.
 - **Change detection:** `--update` rebuilds the graph from scratch (extraction is not incremental, and facts from deleted files are dropped); `check-update` dry-runs which files changed.
 - **Agentic IDE integration:** install a `/graphify-sf` skill into Claude Code, Cursor, Codex, Kiro, Gemini, and 10+ more IDEs.
 - **MCP server:** expose graph query tools to Claude Desktop and other MCP clients over stdio.
@@ -191,6 +191,9 @@ graphify-sf export tree
 
 # Mermaid call-flow diagram — Apex→Object→Trigger dependency chains
 graphify-sf export callflow-html
+
+# Mermaid ER diagram — CustomObjects, fields, and Lookup/MasterDetail relationships (writes erd.md)
+graphify-sf export erd
 
 # Static SVG graph image (dark theme, community colors, degree-sized nodes)
 # Requires: pip install graphify-sf[svg]

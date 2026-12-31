@@ -36,6 +36,13 @@ This project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   - Unresolved references (such as standard objects like `Case`, standard fields like `Case.CreatedDate`, or absent
     milestones/triggers) produce no edge and no stub node and are counted in the new `service-cloud.references`
     coverage ledger analyzer.
+- **`graphify-sf export erd` Mermaid ER diagram export (IT-0711).** Reads an existing `graph.json` and writes
+  `<out dir>/erd.md` (default `graphify-sf-out/erd.md`) containing a deterministic Mermaid `erDiagram` block.
+  - Emits every `CustomObject` node alphabetically (including standalone objects with no fields or relationships),
+    with its `CustomField` children rendered as `<field_type> <name>` when `field_type` is present.
+  - Emits one `<source> }o--|| <target> : "<field label>"` relationship line per `EXTRACTED` `references` or
+    `master_detail` edge from a `CustomField` to a `CustomObject`, sorted deterministically by source, field, and
+    target; double-quotes entity names containing spaces or characters Mermaid rejects and omits unparseable names.
 - **`graphify-sf impact` and `graphify-sf diff` read-only analysis commands (IT-0706).**
   - `graphify-sf impact "<name>"` runs bounded, direction-aware BFS impact analysis (`--direction reverse|forward|both`,
     default `reverse`; `--depth N`, default `3`; `--relation R`; `--json`; `--graph <path>`) sharing the traversal

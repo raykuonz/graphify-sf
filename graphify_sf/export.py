@@ -1742,3 +1742,170 @@ update(root);
 </html>"""
 
     Path(output_path).write_text(html, encoding="utf-8")
+
+
+_ERD_UNQUOTED_ENTITY_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
+_ERD_FIELD_TOKEN_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_\-]*$")
+
+
+def _erd_clean_text(value: object) -> str | None:
+    """Return a clean single-line string usable in Mermaid erDiagram, or None if invalid/artifact."""
+    if not isinstance(value, str):
+        return None
+    s = value.strip()
+    if not s or s.lower() in ("none", "nan"):
+        return None
+    if any(ord(ch) < 32 or ch in ('"', "{", "}", "`") for ch in s):
+        return None
+    return s
+
+
+def _erd_format_entity(name: str) -> str:
+    """Wrap entity names Mermaid dislikes (spaces, punctuation) in double quotes."""
+    if _ERD_UNQUOTED_ENTITY_RE.match(name):
+        return name
+    return f'"{name}"'
+
+
+def _erd_field_display_name(field_label: str, owner_label: str) -> str | None:
+    """Extract the bare field name inside an entity block, stripping '<Object>.' when present."""
+    prefix = f"{owner_label}."
+    raw_name = field_label[len(prefix) :] if field_label.startswith(prefix) else field_label
+    name = _erd_clean_text(raw_name)
+    if name is None or not _ERD_FIELD_TOKEN_RE.match(name):
+        return None
+    return name
+
+
+def render_erd(G: nx.Graph) -> tuple[str, int, int]:
+    """Render a Markdown document containing a Mermaid ``erDiagram`` from *G*.
+
+    Returns ``(markdown_text, entity_count, relationship_count)``.
+    """
+    is_directed = G.is_directed()
+
+    object_labels: dict[str, str] = {}
+    for nid, data in G.nodes(data=True):
+        if data.get("sf_type") != "CustomObject":
+            continue
+        label = _erd_clean_text(data.get("label"))
+        if label is None:
+            continue
+        object_labels[nid] = label
+
+    field_to_owner: dict[str, str] = {}
+    fields_by_owner: dict[str, list[tuple[str, str, str]]] = {nid: [] for nid in object_labels}
+    seen_owner_fields: dict[str, set[str]] = {nid: set() for nid in object_labels}
+
+    for u, v, data in G.edges(data=True):
+        if data.get("relation") != "contains":
+            continue
+        if is_directed:
+            owner_nid, child_nid = u, v
+        else:
+            src_hint, tgt_hint = data.get("_src"), data.get("_tgt")
+            if src_hint in object_labels and tgt_hint in G.nodes:
+                owner_nid, child_nid = src_hint, tgt_hint
+            elif u in object_labels and G.nodes[v].get("sf_type") == "CustomField":
+                owner_nid, child_nid = u, v
+            elif v in object_labels and G.nodes[u].get("sf_type") == "CustomField":
+                owner_nid, child_nid = v, u
+            else:
+                continue
+
+        if owner_nid not in object_labels:
+            continue
+        child_data = G.nodes.get(child_nid, {})
+        if child_data.get("sf_type") != "CustomField":
+            continue
+
+        prev_owner = field_to_owner.get(child_nid)
+        if prev_owner is None or (object_labels[owner_nid], owner_nid) < (object_labels[prev_owner], prev_owner):
+            field_to_owner[child_nid] = owner_nid
+
+        if child_nid in seen_owner_fields[owner_nid]:
+            continue
+        seen_owner_fields[owner_nid].add(child_nid)
+
+        field_label = _erd_clean_text(child_data.get("label"))
+        field_type = _erd_clean_text(child_data.get("field_type"))
+        if field_label is None or field_type is None or not _ERD_FIELD_TOKEN_RE.match(field_type):
+            continue
+        field_name = _erd_field_display_name(field_label, object_labels[owner_nid])
+        if field_name is None:
+            continue
+        fields_by_owner[owner_nid].append((field_name, field_label, field_type))
+
+    relationships: list[tuple[str, str, str]] = []
+    for u, v, data in G.edges(data=True):
+        if data.get("relation") not in ("references", "master_detail"):
+            continue
+        if data.get("confidence") != "EXTRACTED":
+            continue
+        if is_directed:
+            field_nid, target_nid = u, v
+        else:
+            src_hint, tgt_hint = data.get("_src"), data.get("_tgt")
+            if src_hint in G.nodes and tgt_hint in G.nodes:
+                field_nid, target_nid = src_hint, tgt_hint
+            elif G.nodes[u].get("sf_type") == "CustomField" and v in object_labels:
+                field_nid, target_nid = u, v
+            elif G.nodes[v].get("sf_type") == "CustomField" and u in object_labels:
+                field_nid, target_nid = v, u
+            else:
+                continue
+
+        field_data = G.nodes.get(field_nid, {})
+        if field_data.get("sf_type") != "CustomField":
+            continue
+        if target_nid not in object_labels:
+            continue
+        owner_nid = field_to_owner.get(field_nid)
+        if owner_nid is None or owner_nid not in object_labels:
+            continue
+        field_label = _erd_clean_text(field_data.get("label"))
+        if field_label is None:
+            continue
+        relationships.append((object_labels[owner_nid], field_label, object_labels[target_nid]))
+
+    sorted_objects = sorted(object_labels.items(), key=lambda item: (item[1], item[0]))
+    relationships.sort(key=lambda item: (item[0], item[1], item[2]))
+
+    lines: list[str] = [
+        "# Entity relationship diagram",
+        "",
+        "```mermaid",
+        "erDiagram",
+    ]
+
+    for owner_nid, obj_label in sorted_objects:
+        entity_token = _erd_format_entity(obj_label)
+        owner_fields = sorted(fields_by_owner[owner_nid], key=lambda item: (item[0], item[1], item[2]))
+        if owner_fields:
+            lines.append(f"  {entity_token} {{")
+            for field_name, _field_label, field_type in owner_fields:
+                lines.append(f"    {field_type} {field_name}")
+            lines.append("  }")
+        else:
+            lines.append(f"  {entity_token}")
+
+    for src_label, field_label, tgt_label in relationships:
+        src_token = _erd_format_entity(src_label)
+        tgt_token = _erd_format_entity(tgt_label)
+        lines.append(f'  {src_token} }}o--|| {tgt_token} : "{field_label}"')
+
+    lines.append("```")
+    lines.append("")
+    return "\n".join(lines), len(sorted_objects), len(relationships)
+
+
+def to_erd(G: nx.Graph, output_path: str) -> tuple[int, int]:
+    """Write a Markdown file with a Mermaid ``erDiagram`` block to *output_path*.
+
+    Returns ``(entity_count, relationship_count)``.
+    """
+    content, n_entities, n_rels = render_erd(G)
+    out = Path(output_path)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(content, encoding="utf-8")
+    return n_entities, n_rels
