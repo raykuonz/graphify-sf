@@ -7,7 +7,7 @@ This project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ---
 
-## [Unreleased]
+## [0.7.0] — 2026-12-31
 
 ### Added
 - **Translations metadata extraction (IT-0709).** Detects and extracts `Translations` nodes from
