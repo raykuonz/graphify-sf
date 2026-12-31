@@ -110,6 +110,14 @@ def test_every_analyzer_suffix_is_dispatched_to_the_intended_extractor():
         extract_omni_ui_card,
     )
     from graphify_sf.extract.profile import extract_permset, extract_profile
+    from graphify_sf.extract.service_cloud import (
+        extract_entitlement_process,
+        extract_milestone_type,
+        extract_platform_event_subscriber_config,
+        extract_service_channel,
+        extract_service_presence_status,
+        extract_skill,
+    )
     from graphify_sf.extract.translations import extract_translations
 
     expected = {
@@ -132,6 +140,12 @@ def test_every_analyzer_suffix_is_dispatched_to_the_intended_extractor():
         ".platformEventChannel-meta.xml": extract_platform_event_channel,
         ".platformEventChannelMember-meta.xml": extract_platform_event_channel_member,
         ".translation-meta.xml": extract_translations,
+        ".serviceChannel-meta.xml": extract_service_channel,
+        ".servicePresenceStatus-meta.xml": extract_service_presence_status,
+        ".skill-meta.xml": extract_skill,
+        ".entitlementProcess-meta.xml": extract_entitlement_process,
+        ".milestoneType-meta.xml": extract_milestone_type,
+        ".platformEventSubscriberConfig-meta.xml": extract_platform_event_subscriber_config,
     }
     for name, spec in _ledger.ANALYZERS.items():
         assert spec["suffixes"], name
@@ -199,6 +213,7 @@ def test_a_truncated_flow_withholds_the_flow_capability(tmp_path, enabled):
         "experience.aura.references",
         "omnistudio.references",
         "platform-events.references",
+        "service-cloud.references",
         "translations.references",
     ]
     _assert_invariant(analysis)
@@ -318,6 +333,7 @@ def test_pipeline_writes_the_block_once_at_the_top_level(tmp_path, enabled):
         "experience.aura.references",
         "omnistudio.references",
         "platform-events.references",
+        "service-cloud.references",
         "translations.references",
     ]
     assert "graphify_sf" not in data["graph"], "the ledger must not be duplicated under 'graph'"
@@ -336,6 +352,7 @@ def test_default_build_advertises_both_shipped_analyzers(tmp_path):
         "experience.aura.references",
         "omnistudio.references",
         "platform-events.references",
+        "service-cloud.references",
         "translations.references",
     ]
     assert {v["status"] for v in block["analysis"].values()} == {"complete"}
@@ -545,6 +562,7 @@ def test_mcp_graph_stats_exposes_analysis_and_capabilities(tmp_path, enabled):
         "experience.aura.references",
         "omnistudio.references",
         "platform-events.references",
+        "service-cloud.references",
         "translations.references",
     ]
     assert stats["analysis"]["callout-edges.apex"]["status"] == "complete"

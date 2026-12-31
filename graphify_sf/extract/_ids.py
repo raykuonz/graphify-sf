@@ -149,6 +149,30 @@ def translations_id(lang: str) -> str:
     return make_sf_id("translations", lang)
 
 
+def service_channel_id(name: str) -> str:
+    return make_sf_id("servicechannel", name)
+
+
+def service_presence_status_id(name: str) -> str:
+    return make_sf_id("servicepresencestatus", name)
+
+
+def skill_id(name: str) -> str:
+    return make_sf_id("skill", name)
+
+
+def entitlement_process_id(name: str) -> str:
+    return make_sf_id("entitlementprocess", name)
+
+
+def milestone_type_id(name: str) -> str:
+    return make_sf_id("milestonetype", name)
+
+
+def platform_event_subscriber_config_id(name: str) -> str:
+    return make_sf_id("platformeventsubscriberconfig", name)
+
+
 _HOST_RE = re.compile(r"[a-z0-9.-]+|[0-9a-f:]+")
 
 

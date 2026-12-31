@@ -627,6 +627,12 @@ graphify-sf check-update . || graphify-sf . --update --no-viz
 | `PlatformEventChannelMember` | `platformEventChannelMembers/*.platformEventChannelMember-meta.xml` | Channel subscription node labelled with its file stem; links `<eventChannel>` → `PlatformEventChannel` (`uses`, exact or `<name>__chn`) and `<selectedEntity>` → existing `CustomObject` / `PlatformEvent` (`references`) |
 | `GenAiPromptTemplate` | `genAiPromptTemplates/*.genAiPromptTemplate-meta.xml` | Agentforce prompt template node labelled with `<developerName>` (falling back to file stem); nodes only (no invented edges) |
 | `Translations` | `translations/*.translation-meta.xml` | Language translation file node labelled with its file stem (e.g. `de`, `en_GB`); links `<customLabels>`, `<customTabs>`, `<customApplications>`, and `<quickActions>` `<name>` entries to existing `CustomLabel`, `CustomTab`, `CustomApplication`, and `QuickAction` nodes (`references`) |
+| `ServiceChannel` | `serviceChannels/*.serviceChannel-meta.xml` | Omni-Channel service channel node labelled with its file stem; links `<relatedEntityType>` → existing `CustomObject` (`references`) |
+| `ServicePresenceStatus` | `servicePresenceStatuses/*.servicePresenceStatus-meta.xml` | Omni-Channel presence status node labelled with its file stem; nodes only (no outbound edges) |
+| `Skill` | `skills/*.skill-meta.xml` | Omni-Channel routing skill node labelled with its file stem; nodes only (no outbound edges) |
+| `EntitlementProcess` | `entitlementProcesses/*.entitlementProcess-meta.xml` | Entitlement process node labelled with its file stem; links `<SObjectType>` → existing `CustomObject` (`references`), `<milestones><milestoneName>` → `MilestoneType` (`uses`, exact file stem or `<masterLabel>`), and `<entryStartDateField>` / `<exitCriteriaFilterItems><field>` (`Object.Field`) → existing `CustomField` (`references`, deduplicated) |
+| `MilestoneType` | `milestoneTypes/*.milestoneType-meta.xml` | Milestone type node labelled with its file stem; targeted by `EntitlementProcess` `<milestoneName>` (`uses`) |
+| `PlatformEventSubscriberConfig` | `platformEventSubscriberConfigs/*.platformEventSubscriberConfig-meta.xml` | Platform event subscriber config node labelled with its file stem; links `<platformEventConsumer>` → existing `ApexTrigger` (`references`) |
 
 ### Edge Relations
 
@@ -636,12 +642,12 @@ graphify-sf check-update . || graphify-sf . --update --no-viz
 | `queries` | Apex performs SOQL query on this sObject |
 | `dml` | Apex performs insert/update/delete/upsert on this object |
 | `calls` | Apex class/method calls another class/method, or OmniScript / OmniIntegrationProcedure invokes an Apex remote class |
-| `references` | Apex (including custom fields), Flow, LWC, ValidationRule, Layout, Profile, PermissionSet (`<customPermissions>` → `CustomPermission`), `CustomPermission` (`<requiredPermission>`), `EmailTemplate` (`<relatedEntityType>` → existing `CustomObject`), `PlatformEventChannelMember` (`<selectedEntity>` → existing `CustomObject` / `PlatformEvent`), `Translations` (translation `<customLabels>`, `<customTabs>`, `<customApplications>`, `<quickActions>` → existing `CustomLabel`, `CustomTab`, `CustomApplication`, `QuickAction`), or OmniDataTransform references this metadata |
+| `references` | Apex (including custom fields), Flow, LWC, ValidationRule, Layout, Profile, PermissionSet (`<customPermissions>` → `CustomPermission`), `CustomPermission` (`<requiredPermission>`), `EmailTemplate` (`<relatedEntityType>` → existing `CustomObject`), `PlatformEventChannelMember` (`<selectedEntity>` → existing `CustomObject` / `PlatformEvent`), `Translations` (translation `<customLabels>`, `<customTabs>`, `<customApplications>`, `<quickActions>` → existing `CustomLabel`, `CustomTab`, `CustomApplication`, `QuickAction`), `ServiceChannel` (`<relatedEntityType>` → existing `CustomObject`), `EntitlementProcess` (`<SObjectType>` → existing `CustomObject`; `<entryStartDateField>` / `<exitCriteriaFilterItems><field>` → existing `CustomField`), `PlatformEventSubscriberConfig` (`<platformEventConsumer>` → existing `ApexTrigger`), or OmniDataTransform references this metadata |
 | `contains` | Parent contains child (Object→Field, Class→Method) |
 | `extends` | Apex class extends a superclass |
 | `implements` | Apex class implements an interface |
 | `invokes` | Flow calls a subflow, Agentforce action calls an Apex class / Flow, OmniScript calls an OmniIntegrationProcedure or OmniDataTransform, or OmniUiCard invokes an OmniIntegrationProcedure |
-| `uses` | LWC embeds a child LWC or imports a `LightningMessageChannel`, Aura subscribes to a `LightningMessageChannel`, QuickAction/OmniScript uses a local LWC bundle, `ExternalService` uses a `NamedCredential`, `NamedCredential` uses an `ExternalCredential`, `PlatformEventChannelMember` subscribes to a `PlatformEventChannel`, Experience Cloud LWR items reference a theme, theme layout, or local `c:<name>` LWC, or Aura Experience views reference local `c:<name>` Aura components |
+| `uses` | LWC embeds a child LWC or imports a `LightningMessageChannel`, Aura subscribes to a `LightningMessageChannel`, QuickAction/OmniScript uses a local LWC bundle, `ExternalService` uses a `NamedCredential`, `NamedCredential` uses an `ExternalCredential`, `PlatformEventChannelMember` subscribes to a `PlatformEventChannel`, `EntitlementProcess` uses a `MilestoneType`, Experience Cloud LWR items reference a theme, theme layout, or local `c:<name>` LWC, or Aura Experience views reference local `c:<name>` Aura components |
 | `routes_to` | Experience Cloud LWR route (`sfdc_cms__route`) maps `routeType` to a same-workspace view (`sfdc_cms__view`), or Aura Experience (`ExperienceBundle`) route maps `routeType` to a same-site view (`viewType`) |
 | `makes_callout` | Apex class/trigger or Flow calls a Named Credential, External Service or external host (see below) |
 
@@ -676,8 +682,8 @@ stub node (`stub: true`, no `source_file`); a real node always replaces a stub.
 
 `status` is `complete` when no file failed, `partial` or `failed` otherwise, and `not_run` when the analyzer did not run
 (a merged graph carries statuses only). `capabilities` lists the complete analyzers (currently `callout-edges.apex`,
-`callout-edges.flow-http`, `connector.references`, `experience-lwr.references`, `experience.aura.references`, `omnistudio.references`, `platform-events.references`, and `translations.references`). A graph without the block was never analysed. `unresolved`
-counts call sites, connector metadata references, platform event channel references, translation references, Experience Cloud LWR or Aura references, or OmniStudio mentions that did not reach a known target in the project, so when it is above zero read
+`callout-edges.flow-http`, `connector.references`, `experience-lwr.references`, `experience.aura.references`, `platform-events.references`, `service-cloud.references`, `translations.references`, and `omnistudio.references`). A graph without the block was never analysed. `unresolved`
+counts call sites, connector metadata references, platform event channel references, Service Cloud references, translation references, Experience Cloud LWR or Aura references, or OmniStudio mentions that did not reach a known target in the project, so when it is above zero read
 "nothing calls this target" as a candidate, not a fact. `graphify-sf stats` and the MCP `graph_stats` tool show the
 ledger.
 

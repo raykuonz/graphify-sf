@@ -63,6 +63,18 @@ ANALYZERS: dict[str, dict] = {
         "enabled": True,
         "marker": "_sites",
     },
+    "service-cloud.references": {
+        "suffixes": (
+            ".serviceChannel-meta.xml",
+            ".servicePresenceStatus-meta.xml",
+            ".skill-meta.xml",
+            ".entitlementProcess-meta.xml",
+            ".milestoneType-meta.xml",
+            ".platformEventSubscriberConfig-meta.xml",
+        ),
+        "enabled": True,
+        "marker": "_sites",
+    },
 }
 
 # Worst to best. A merge keeps the lowest rank.

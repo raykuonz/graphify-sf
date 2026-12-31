@@ -92,6 +92,15 @@ from .reporting import (
     extract_report_type,
 )
 from .rules import extract_duplicate_rule, extract_matching_rule, extract_restriction_rule
+from .service_cloud import (
+    extract_entitlement_process,
+    extract_milestone_type,
+    extract_platform_event_subscriber_config,
+    extract_service_channel,
+    extract_service_presence_status,
+    extract_skill,
+    resolve_service_cloud,
+)
 from .sharing import extract_sharing_rules, extract_sharing_set
 from .translations import extract_translations, resolve_translations
 from .visualforce import extract_vf_component, extract_vf_page
@@ -198,6 +207,13 @@ _DISPATCH: dict[str, object] = {
     ".genAiPromptTemplate-meta.xml": extract_gen_ai_prompt_template,
     # Translations (IT-0709)
     ".translation-meta.xml": extract_translations,
+    # Service Cloud routing & entitlements (IT-0710)
+    ".serviceChannel-meta.xml": extract_service_channel,
+    ".servicePresenceStatus-meta.xml": extract_service_presence_status,
+    ".skill-meta.xml": extract_skill,
+    ".entitlementProcess-meta.xml": extract_entitlement_process,
+    ".milestoneType-meta.xml": extract_milestone_type,
+    ".platformEventSubscriberConfig-meta.xml": extract_platform_event_subscriber_config,
     # Simple extensions
     ".cls": extract_apex_class,
     ".trigger": extract_apex_trigger,
@@ -745,6 +761,15 @@ def extract(
     # _ensure_stub_nodes so absent labels/tabs/apps/quickActions never become stubs
     # and count in the translations.references coverage ledger.
     for path, extra in resolve_translations(all_nodes, all_edges).items():
+        key = Path(path)
+        if key in outcomes:
+            ok, sites, unresolved = outcomes[key]
+            outcomes[key] = (ok, sites, unresolved + extra)
+
+    # Service Cloud routing & entitlement resolution (S1-S5) runs before
+    # _stub_missing_endpoints and _ensure_stub_nodes so absent objects/fields/
+    # milestones/triggers never become stubs and count in service-cloud.references.
+    for path, extra in resolve_service_cloud(all_nodes, all_edges).items():
         key = Path(path)
         if key in outcomes:
             ok, sites, unresolved = outcomes[key]
