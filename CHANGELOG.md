@@ -10,6 +10,17 @@ This project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 ### Added
+- **Aura Experience sites (`ExperienceBundle`) extraction (IT-0708).** Detects and extracts Aura-based Experience Cloud
+  sites (`experiences/<Site>.site-meta.xml` with root `ExperienceBundle`, labelled with the file stem) and their route
+  and view JSON items under `experiences/<Site>/routes/<name>.json` and `experiences/<Site>/views/<name>.json`
+  (reusing the IT-0702 `DigitalExperienceRoute` / `DigitalExperienceView` content-item family, labelled
+  `<Site>/routes/<name>` and `<Site>/views/<name>`). `themes/`, `brandingSets/`, and `config/` are ignored.
+  - Extracts `EXTRACTED` edges for same-site route `routeType` → view `viewType` (`routes_to`; unmatched route types
+    produce no edge and no ledger count) and view `componentName` starting `c:` → local `AuraComponent` bundle
+    (`uses`, deduplicated per distinct component name; standard namespaces such as `forceCommunity:` and `siteforce:`
+    are ignored).
+  - Unresolved `c:` component references produce no edge and no stub node and are counted in the new
+    `experience.aura.references` coverage ledger analyzer.
 - **`graphify-sf orphans` read-only dead-metadata report (IT-0705).** Lists components that nothing points at without
   modifying `graph.json` or re-scanning the repository.
   - A node counts as in use if it has a direct inbound edge from a real (non-stub) node that is not a self-loop and

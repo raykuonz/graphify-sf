@@ -97,7 +97,7 @@ def test_every_analyzer_suffix_is_dispatched_to_the_intended_extractor():
         extract_external_credential,
         extract_lightning_message_channel,
     )
-    from graphify_sf.extract.experience import extract_lwr_content_item
+    from graphify_sf.extract.experience import extract_experience_json
     from graphify_sf.extract.flow import extract_flow
     from graphify_sf.extract.omnistudio import (
         extract_omni_data_transform,
@@ -119,7 +119,7 @@ def test_every_analyzer_suffix_is_dispatched_to_the_intended_extractor():
         ".permissionset-meta.xml": extract_permset,
         ".permissionsetgroup-meta.xml": extract_permset,
         ".profile-meta.xml": extract_profile,
-        ".json": extract_lwr_content_item,
+        ".json": extract_experience_json,
         ".os-meta.xml": extract_omni_script,
         ".oip-meta.xml": extract_omni_integration_procedure,
         ".ouc-meta.xml": extract_omni_ui_card,
@@ -188,6 +188,7 @@ def test_a_truncated_flow_withholds_the_flow_capability(tmp_path, enabled):
         "callout-edges.apex",
         "connector.references",
         "experience-lwr.references",
+        "experience.aura.references",
         "omnistudio.references",
     ]
     _assert_invariant(analysis)
@@ -304,6 +305,7 @@ def test_pipeline_writes_the_block_once_at_the_top_level(tmp_path, enabled):
         "callout-edges.flow-http",
         "connector.references",
         "experience-lwr.references",
+        "experience.aura.references",
         "omnistudio.references",
     ]
     assert "graphify_sf" not in data["graph"], "the ledger must not be duplicated under 'graph'"
@@ -319,6 +321,7 @@ def test_default_build_advertises_both_shipped_analyzers(tmp_path):
         "callout-edges.flow-http",
         "connector.references",
         "experience-lwr.references",
+        "experience.aura.references",
         "omnistudio.references",
     ]
     assert {v["status"] for v in block["analysis"].values()} == {"complete"}
@@ -525,6 +528,7 @@ def test_mcp_graph_stats_exposes_analysis_and_capabilities(tmp_path, enabled):
         "callout-edges.flow-http",
         "connector.references",
         "experience-lwr.references",
+        "experience.aura.references",
         "omnistudio.references",
     ]
     assert stats["analysis"]["callout-edges.apex"]["status"] == "complete"

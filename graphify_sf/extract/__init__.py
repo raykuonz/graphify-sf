@@ -54,7 +54,11 @@ from .doc import extract_doc_file
 from .experience import (
     extract_digital_experience_bundle,
     extract_digital_experience_config,
-    extract_lwr_content_item,
+    extract_experience_json,
+    extract_site_meta,
+    is_aura_experience_json,
+    is_lwr_content_json,
+    resolve_experience_aura,
     resolve_experience_lwr,
 )
 from .flow import extract_flow
@@ -158,11 +162,11 @@ _DISPATCH: dict[str, object] = {
     # Packaging (F2)
     ".installedPackage-meta.xml": extract_installed_package,
     ".role-meta.xml": extract_generic_config,
-    ".site-meta.xml": extract_generic_config,
+    ".site-meta.xml": extract_site_meta,
     ".network-meta.xml": extract_generic_config,
     ".digitalExperience-meta.xml": extract_digital_experience_bundle,
     ".digitalExperienceConfig-meta.xml": extract_digital_experience_config,
-    ".json": extract_lwr_content_item,
+    ".json": extract_experience_json,
     # Agentforce
     ".bot-meta.xml": extract_bot,
     ".botVersion-meta.xml": extract_bot_version,
@@ -550,8 +554,13 @@ def extract(
     for p in single_files:
         key = _compound_suffix(p)
         for name, spec in _ledger.ANALYZERS.items():
-            if key in spec["suffixes"]:
-                eligible_by_analyzer[name].add(p)
+            if key not in spec["suffixes"]:
+                continue
+            if name == "experience-lwr.references" and not is_lwr_content_json(p):
+                continue
+            if name == "experience.aura.references" and not is_aura_experience_json(p):
+                continue
+            eligible_by_analyzer[name].add(p)
     eligible_paths = set().union(*eligible_by_analyzer.values())
     outcomes: dict[Path, tuple[bool, int, int]] = {}
 
@@ -688,6 +697,14 @@ def extract(
     # Experience Cloud LWR resolution runs before _ensure_stub_nodes so missing
     # views/layouts/themes/LWCs never become stubs and count in the coverage ledger.
     for path, extra in resolve_experience_lwr(all_nodes, all_edges).items():
+        key = Path(path)
+        if key in outcomes:
+            ok, sites, unresolved = outcomes[key]
+            outcomes[key] = (ok, sites, unresolved + extra)
+
+    # Aura ExperienceBundle resolution runs before _ensure_stub_nodes so missing
+    # Aura components never become stubs and count in experience.aura.references.
+    for path, extra in resolve_experience_aura(all_nodes, all_edges).items():
         key = Path(path)
         if key in outcomes:
             ok, sites, unresolved = outcomes[key]

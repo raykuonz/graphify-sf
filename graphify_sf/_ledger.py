@@ -44,6 +44,7 @@ ANALYZERS: dict[str, dict] = {
         "marker": "_sites",
     },
     "experience-lwr.references": {"suffixes": (".json",), "enabled": True, "marker": "_sites"},
+    "experience.aura.references": {"suffixes": (".json",), "enabled": True, "marker": "_sites"},
     "omnistudio.references": {
         "suffixes": (".os-meta.xml", ".oip-meta.xml", ".ouc-meta.xml", ".rpt-meta.xml"),
         "enabled": True,

@@ -25,11 +25,14 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 from ._ids import (
+    aura_id,
     digital_experience_bundle_id,
     digital_experience_config_id,
     digital_experience_item_id,
+    experience_bundle_id,
     lwc_id,
 )
+from .config import extract_generic_config
 
 _CONTENT_TYPE_TO_SF_TYPE: dict[str, str] = {
     "sfdc_cms__appPage": "DigitalExperienceAppPage",
@@ -76,6 +79,10 @@ def _detect_ns(root_el: ET.Element) -> str:
     return ""
 
 
+def _local_tag(tag: str) -> str:
+    return tag.split("}", 1)[1] if "}" in tag else tag
+
+
 def _find_text(el: ET.Element, tag: str, ns: str = "") -> str | None:
     child = el.find(f"{{{ns}}}{tag}") if ns else el.find(tag)
     if child is None and ns:
@@ -105,6 +112,33 @@ def _parse_lwr_item_path(path: Path) -> tuple[str, str, str] | None:
     if not ws_dir.name or not item_dir.name:
         return None
     return ws_dir.name, type_dir.name, item_dir.name
+
+
+def _parse_aura_item_path(path: Path) -> tuple[str, str, str] | None:
+    """Return ``(site, kind_dir, item_name)`` for an Aura Experience route/view JSON, else None.
+
+    Matches ``.../experiences/<Site>/routes/<name>.json`` and ``.../experiences/<Site>/views/<name>.json``.
+    """
+    if path.suffix != ".json":
+        return None
+    kind_dir = path.parent
+    site_dir = kind_dir.parent
+    exp_dir = site_dir.parent
+    if exp_dir.name != "experiences" or kind_dir.name not in {"routes", "views"}:
+        return None
+    if not site_dir.name or not path.stem:
+        return None
+    return site_dir.name, kind_dir.name, path.stem
+
+
+def is_lwr_content_json(path: Path) -> bool:
+    """Return True if *path* is an LWR Digital Experience ``content.json`` item."""
+    return _parse_lwr_item_path(path) is not None
+
+
+def is_aura_experience_json(path: Path) -> bool:
+    """Return True if *path* is an Aura ExperienceBundle route or view JSON."""
+    return _parse_aura_item_path(path) is not None
 
 
 def _make_edge(
@@ -482,6 +516,193 @@ def resolve_experience_lwr(nodes: list[dict], edges: list[dict]) -> dict[str, in
                     if alt_id in lwc_ids:
                         candidate_id = alt_id
                 if candidate_id in lwc_ids:
+                    _add_edge(nid, candidate_id, "uses", src_file)
+                else:
+                    _inc_unresolved(src_file)
+
+    edges.extend(new_edges)
+    return unresolved_by_file
+
+
+# ---------------------------------------------------------------------------
+# Aura Experience sites (ExperienceBundle, IT-0708)
+# ---------------------------------------------------------------------------
+
+_AURA_KIND_TO_SF_TYPE: dict[str, tuple[str, str]] = {
+    "routes": ("DigitalExperienceRoute", "route"),
+    "views": ("DigitalExperienceView", "view"),
+}
+
+
+def _collect_aura_local_components(view_data: dict) -> list[str]:
+    """Walk an Aura Experience view JSON and return deduplicated local ``c:<name>`` component names.
+
+    Inspects ``componentName`` values at any nesting depth (top-level layout, ``regions[]``,
+    ``components[]``, and nested container regions). Skips ``componentAttributes`` and
+    ``renditionMap`` so attribute text never creates edges. Non-``c:`` namespaces (e.g.
+    ``forceCommunity:``, ``siteforce:``) are ignored.
+    """
+    refs: list[str] = []
+    seen_ids: set[str] = set()
+    stack: list[object] = [view_data]
+    while stack:
+        cur = stack.pop()
+        if isinstance(cur, list):
+            stack.extend(reversed(cur))
+            continue
+        if not isinstance(cur, dict):
+            continue
+        comp = _non_empty_str(cur.get("componentName"))
+        if comp and ":" in comp:
+            ns_part, comp_name = comp.split(":", 1)
+            comp_name = comp_name.strip()
+            if ns_part == "c" and comp_name:
+                aid = aura_id(comp_name)
+                if aid not in seen_ids:
+                    seen_ids.add(aid)
+                    refs.append(comp_name)
+        children = [
+            v
+            for k, v in cur.items()
+            if k not in {"componentAttributes", "renditionMap"} and isinstance(v, (dict, list))
+        ]
+        if children:
+            stack.extend(reversed(children))
+    return refs
+
+
+def extract_site_meta(path: Path) -> dict:
+    """Extract an ExperienceBundle node from ``experiences/<Site>.site-meta.xml``, else CustomSite."""
+    if path.parent.name == "experiences":
+        str_path = str(path)
+        try:
+            tree = ET.parse(str_path)
+            root_el = tree.getroot()
+        except (ET.ParseError, FileNotFoundError, OSError):
+            return {"nodes": [], "edges": [], "_failed": True}
+        if _local_tag(root_el.tag) == "ExperienceBundle":
+            site = _stem_strip(path, ".site-meta.xml")
+            node = {
+                "id": experience_bundle_id(site),
+                "label": site,
+                "sf_type": "ExperienceBundle",
+                "file_type": "experience",
+                "workspace": site,
+                "source_file": str_path,
+                "source_location": None,
+            }
+            return {"nodes": [node], "edges": []}
+    return extract_generic_config(path)
+
+
+def extract_aura_experience_item(path: Path) -> dict:
+    """Extract one Aura Experience route or view JSON node and stage A1/A2 references for Pass 2."""
+    parsed = _parse_aura_item_path(path)
+    if parsed is None:
+        return {"nodes": [], "edges": [], "_sites": 0, "_unresolved": 0}
+
+    site, kind_dir, item_name = parsed
+    str_path = str(path)
+
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (json.JSONDecodeError, OSError):
+        return {"nodes": [], "edges": [], "_failed": True}
+    if not isinstance(data, dict):
+        return {"nodes": [], "edges": [], "_failed": True}
+
+    sf_type, short_kind = _AURA_KIND_TO_SF_TYPE[kind_dir]
+    node: dict = {
+        "id": digital_experience_item_id(site, short_kind, item_name),
+        "label": f"{site}/{kind_dir}/{item_name}",
+        "sf_type": sf_type,
+        "file_type": "experience",
+        "workspace": site,
+        "content_type": short_kind,
+        "source_file": str_path,
+        "source_location": None,
+    }
+
+    sites = 0
+    if kind_dir == "routes":
+        route_type = _non_empty_str(data.get("routeType"))
+        if route_type:
+            node["_aura_route_type"] = route_type
+    else:
+        view_type = _non_empty_str(data.get("viewType"))
+        if view_type:
+            node["_aura_view_type"] = view_type
+        comp_refs = _collect_aura_local_components(data)
+        if comp_refs:
+            sites = len(comp_refs)
+            node["_aura_comp_refs"] = comp_refs
+
+    return {"nodes": [node], "edges": [], "_sites": sites, "_unresolved": 0}
+
+
+def extract_experience_json(path: Path) -> dict:
+    """Dispatch Experience Cloud ``.json`` files to either LWR or Aura Experience extraction."""
+    if _parse_lwr_item_path(path) is not None:
+        return extract_lwr_content_item(path)
+    if _parse_aura_item_path(path) is not None:
+        return extract_aura_experience_item(path)
+    return {"nodes": [], "edges": [], "_sites": 0, "_unresolved": 0}
+
+
+def resolve_experience_aura(nodes: list[dict], edges: list[dict]) -> dict[str, int]:
+    """Resolve A1/A2 Aura Experience edges and return per-file unresolved counts (A3).
+
+    * A1: route ``routeType`` == view ``viewType`` within the same site -> ``routes_to`` (EXTRACTED).
+      A route with no matching view produces no edge and no unresolved count.
+    * A2: view ``componentName`` starting ``c:`` -> local Aura bundle ``AuraComponent`` -> ``uses`` (EXTRACTED).
+    * A3: unresolved ``c:`` component names produce no edge, no stub, and increment the view's unresolved count.
+    * Strips all private ``_aura_*`` staging keys from nodes.
+    """
+    aura_ids: set[str] = {n["id"] for n in nodes if n.get("sf_type") == "AuraComponent" and not n.get("stub")}
+
+    views_by_type: dict[str, dict[str, list[dict]]] = {}
+    for node in nodes:
+        if node.get("stub"):
+            continue
+        site = node.get("workspace")
+        vtype = node.get("_aura_view_type")
+        if site and vtype and node.get("sf_type") == "DigitalExperienceView":
+            views_by_type.setdefault(site, {}).setdefault(vtype, []).append(node)
+
+    unresolved_by_file: dict[str, int] = {}
+    new_edges: list[dict] = []
+    seen_edges: set[tuple[str, str, str]] = set()
+
+    def _add_edge(src: str, tgt: str, relation: str, src_file: str) -> None:
+        key = (src, tgt, relation)
+        if key not in seen_edges:
+            seen_edges.add(key)
+            new_edges.append(_make_edge(src, tgt, relation, src_file))
+
+    def _inc_unresolved(src_file: str) -> None:
+        unresolved_by_file[src_file] = unresolved_by_file.get(src_file, 0) + 1
+
+    for node in nodes:
+        route_type = node.pop("_aura_route_type", None)
+        node.pop("_aura_view_type", None)
+        comp_refs = node.pop("_aura_comp_refs", None)
+
+        site = node.get("workspace")
+        if not site:
+            continue
+        nid = node["id"]
+        src_file = node.get("source_file") or ""
+
+        # A1: route -> view (same site only); unmatched routeType is not an unresolved reference.
+        if route_type:
+            for view_node in views_by_type.get(site, {}).get(route_type, []):
+                _add_edge(nid, view_node["id"], "routes_to", src_file)
+
+        # A2 / A3: view c:<name> -> local AuraComponent (or unresolved ledger count).
+        if comp_refs:
+            for comp_name in comp_refs:
+                candidate_id = aura_id(comp_name)
+                if candidate_id in aura_ids:
                     _add_edge(nid, candidate_id, "uses", src_file)
                 else:
                     _inc_unresolved(src_file)

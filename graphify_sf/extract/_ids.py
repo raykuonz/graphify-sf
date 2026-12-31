@@ -104,6 +104,10 @@ def digital_experience_bundle_id(name: str) -> str:
     return make_sf_id("digitalexperiencebundle", name)
 
 
+def experience_bundle_id(name: str) -> str:
+    return make_sf_id("experiencebundle", name)
+
+
 def digital_experience_config_id(name: str) -> str:
     return make_sf_id("digitalexperienceconfig", name)
 
