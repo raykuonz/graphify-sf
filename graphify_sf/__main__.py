@@ -883,6 +883,71 @@ def _cmd_orphans(
         print(format_orphans_text(report, limit=limit))
 
 
+def _load_validated_graph(graph_path: Path):
+    """Load and validate a graph.json file for read-only CLI commands, exiting 1 on error."""
+    if not graph_path.exists() or not graph_path.is_file():
+        print(f"error: graph not found: {graph_path}", file=sys.stderr)
+        sys.exit(1)
+
+    try:
+        G, raw = _load_graph_from_json(graph_path)
+        if not isinstance(raw, dict) or not isinstance(raw.get("nodes"), list):
+            raise ValueError("graph.json must be a JSON object with a 'nodes' list")
+    except Exception as exc:
+        print(f"error: could not read graph {graph_path}: {exc}", file=sys.stderr)
+        sys.exit(1)
+
+    return G
+
+
+def _cmd_impact(
+    name: str,
+    graph_path: Path,
+    *,
+    direction: str = "reverse",
+    depth: int = 3,
+    relation: str | None = None,
+    as_json: bool = False,
+) -> None:
+    """Bounded, direction-aware impact analysis around a node (read-only)."""
+    from graphify_sf.impact import analyze_impact, find_node, format_impact_json, format_impact_text
+
+    G = _load_validated_graph(graph_path)
+    nid = find_node(G, name)
+    if nid is None:
+        print(f"error: no node matching '{name}'", file=sys.stderr)
+        sys.exit(2)
+
+    report = analyze_impact(G, nid, direction=direction, depth=depth, relation=relation)
+    if as_json:
+        print(format_impact_json(report))
+    else:
+        print(format_impact_text(report))
+
+
+def _cmd_diff(
+    base_path: Path,
+    head_path: Path,
+    *,
+    as_json: bool = False,
+    fail_on_change: bool = False,
+) -> None:
+    """Compare two graph.json snapshots and report added/removed nodes and edges (read-only)."""
+    from graphify_sf.impact import diff_graphs, format_diff_json, format_diff_text, has_diff_changes
+
+    base_G = _load_validated_graph(base_path)
+    head_G = _load_validated_graph(head_path)
+
+    report = diff_graphs(base_G, head_G)
+    if as_json:
+        print(format_diff_json(report))
+    else:
+        print(format_diff_text(report))
+
+    if fail_on_change and has_diff_changes(report):
+        sys.exit(1)
+
+
 def _cmd_check_update(target: Path, out_dir: Path) -> None:
     """Dry-run diff: report what files have changed since last run without extracting."""
     from graphify_sf.detect import detect_incremental, load_manifest
@@ -1912,6 +1977,17 @@ def main() -> None:
         print("    --all                            include every sf_type in scope")
         print("    --limit N                        cap listed rows per type in text mode")
         print()
+        print('  graphify-sf impact "<node>"       bounded, direction-aware impact analysis (read-only)')
+        print("    --direction reverse|forward|both traversal direction (default: reverse)")
+        print("    --depth N                        max hops to traverse (default: 3)")
+        print("    --relation <rel>                 restrict traversal to one edge relation")
+        print("    --json                           output report as JSON")
+        print("    --graph <path>                   explicit graph.json path")
+        print()
+        print("  graphify-sf diff <base> <head>    compare two graph.json snapshots (read-only)")
+        print("    --json                           output diff as JSON")
+        print("    --fail-on-change                 exit 1 when anything was added or removed (CI)")
+        print()
         print("  graphify-sf export <format>       re-export from existing graph.json")
         print("    formats: html, obsidian, graphml, cypher, neo4j, json, wiki, svg, tree, callflow-html")
         print("    --graph <path>                   explicit graph.json path")
@@ -2192,6 +2268,149 @@ def main() -> None:
         )
         return
 
+    # ── impact ─────────────────────────────────────────────────────
+    if cmd == "impact":
+        from graphify_sf.impact import VALID_DIRECTIONS
+
+        graph_path = Path(_default_graph_path())
+        direction = "reverse"
+        depth = 3
+        relation: str | None = None
+        as_json = False
+        positionals: list[str] = []
+
+        i = 1
+        while i < len(args):
+            a = args[i]
+            if a in ("-h", "--help"):
+                print(
+                    'Usage: graphify-sf impact "<name>" [--direction reverse|forward|both] '
+                    "[--depth N] [--relation R] [--json] [--graph <path>]"
+                )
+                return
+            if a == "--graph":
+                if i + 1 >= len(args):
+                    print("error: --graph requires a path argument", file=sys.stderr)
+                    sys.exit(1)
+                graph_path = Path(args[i + 1])
+                i += 2
+            elif a.startswith("--graph="):
+                graph_path = Path(a.split("=", 1)[1])
+                i += 1
+            elif a == "--direction":
+                if i + 1 >= len(args):
+                    print("error: --direction requires reverse, forward, or both", file=sys.stderr)
+                    sys.exit(1)
+                direction = args[i + 1]
+                i += 2
+            elif a.startswith("--direction="):
+                direction = a.split("=", 1)[1]
+                i += 1
+            elif a == "--depth":
+                if i + 1 >= len(args):
+                    print("error: --depth requires an integer argument", file=sys.stderr)
+                    sys.exit(1)
+                try:
+                    depth = int(args[i + 1])
+                except ValueError:
+                    print(f"error: --depth must be an integer, got '{args[i + 1]}'", file=sys.stderr)
+                    sys.exit(1)
+                if depth < 0:
+                    print("error: --depth must be >= 0", file=sys.stderr)
+                    sys.exit(1)
+                i += 2
+            elif a.startswith("--depth="):
+                val = a.split("=", 1)[1]
+                try:
+                    depth = int(val)
+                except ValueError:
+                    print(f"error: --depth must be an integer, got '{val}'", file=sys.stderr)
+                    sys.exit(1)
+                if depth < 0:
+                    print("error: --depth must be >= 0", file=sys.stderr)
+                    sys.exit(1)
+                i += 1
+            elif a == "--relation":
+                if i + 1 >= len(args):
+                    print("error: --relation requires a relation name", file=sys.stderr)
+                    sys.exit(1)
+                relation = args[i + 1]
+                i += 2
+            elif a.startswith("--relation="):
+                relation = a.split("=", 1)[1]
+                i += 1
+            elif a == "--json":
+                as_json = True
+                i += 1
+            elif a.startswith("-"):
+                print(f"error: unknown option '{a}' for impact", file=sys.stderr)
+                sys.exit(1)
+            else:
+                positionals.append(a)
+                i += 1
+
+        if len(positionals) != 1:
+            print(
+                'Usage: graphify-sf impact "<name>" [--direction reverse|forward|both] '
+                "[--depth N] [--relation R] [--json] [--graph <path>]",
+                file=sys.stderr,
+            )
+            sys.exit(1)
+
+        if direction not in VALID_DIRECTIONS:
+            print(
+                f"error: invalid --direction '{direction}' (expected: {', '.join(VALID_DIRECTIONS)})",
+                file=sys.stderr,
+            )
+            sys.exit(1)
+
+        _cmd_impact(
+            positionals[0],
+            graph_path,
+            direction=direction,
+            depth=depth,
+            relation=relation,
+            as_json=as_json,
+        )
+        return
+
+    # ── diff ───────────────────────────────────────────────────────
+    if cmd == "diff":
+        as_json = False
+        fail_on_change = False
+        positionals = []
+
+        i = 1
+        while i < len(args):
+            a = args[i]
+            if a in ("-h", "--help"):
+                print("Usage: graphify-sf diff <base.json> <head.json> [--json] [--fail-on-change]")
+                return
+            if a == "--json":
+                as_json = True
+                i += 1
+            elif a == "--fail-on-change":
+                fail_on_change = True
+                i += 1
+            elif a.startswith("-"):
+                print(f"error: unknown option '{a}' for diff", file=sys.stderr)
+                sys.exit(1)
+            else:
+                positionals.append(a)
+                i += 1
+
+        if len(positionals) != 2:
+            print("Usage: graphify-sf diff <base.json> <head.json> [--json] [--fail-on-change]", file=sys.stderr)
+            sys.exit(1)
+
+        _cmd_diff(
+            Path(positionals[0]),
+            Path(positionals[1]),
+            as_json=as_json,
+            fail_on_change=fail_on_change,
+        )
+        return
+
     # ── merge-driver ────────────────────────────────────────────────
     if cmd == "merge-driver":
         if len(args) < 2:
@@ -2297,6 +2516,8 @@ def main() -> None:
         "serve",
         "stats",
         "orphans",
+        "impact",
+        "diff",
         "merge-driver",
     ):
         # Positional arg: SFDX project path

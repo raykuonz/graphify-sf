@@ -611,16 +611,14 @@ def _tool_get_community(args: dict) -> dict:
 def _tool_bfs_impact(args: dict) -> dict:
     """Bounded, direction-aware impact traversal from a node.
 
-    Forward uses successors (what this node affects), reverse uses predecessors
-    (what affects this node), both unions the two per hop. Reads ALL parallel
-    edges per hop via edge_datas (never edge_data, per the MultiDiGraph contract),
-    filters to EXTRACTED-only unless include_inferred is set, and honours an
-    optional relation_filter. Reports the true total impacted count even when the
-    returned list is truncated to ``limit``.
+    Delegates the BFS walk to ``graphify_sf.impact.bfs_impact`` so the MCP tool
+    and the CLI ``impact`` command share the exact same traversal logic.
+    Reports the true total impacted count even when the returned list is
+    truncated to ``limit``.
     """
-    from collections import deque
+    from collections import Counter
 
-    from graphify_sf.build import edge_datas
+    from graphify_sf.impact import bfs_impact
 
     node_arg = args["node"]
     direction = args.get("direction", "forward")
@@ -635,53 +633,19 @@ def _tool_bfs_impact(args: dict) -> dict:
     if nid is None:
         return {"found": False, "message": f"No node matching '{node_arg}'"}
 
-    def _outgoing(u: str):
-        """Yield (neighbor, relation, confidence) for each qualifying parallel edge."""
-        pairs = []
-        if direction in ("forward", "both"):
-            pairs.extend((u, nb) for nb in _G.successors(u))
-        if direction in ("reverse", "both"):
-            pairs.extend((nb, u) for nb in _G.predecessors(u))
-        for src, tgt in pairs:
-            nb = tgt if src == u else src
-            for edata in edge_datas(_G, src, tgt):
-                conf = edata.get("confidence", "EXTRACTED") or "EXTRACTED"
-                if not include_inferred and conf != "EXTRACTED":
-                    continue
-                rel = edata.get("relation", "")
-                if relation_filter and rel.lower() != relation_filter:
-                    continue
-                yield nb, rel, conf
-
-    # BFS: record the shallowest depth per node and accumulate EVERY parallel edge
-    # discovered at that depth. A single neighbour may be reached by several
-    # parallel edges (e.g. queries + dml to one object); keeping only the first
-    # would silently drop the rest, the same collapse the MultiDiGraph contract
-    # forbids and the sibling tools already avoid.
-    impacted: dict[str, dict] = {}
-    visited: set = {nid}
-    queue: deque = deque([(nid, 0)])
-    while queue:
-        cur, depth = queue.popleft()
-        if depth >= max_depth:
-            continue
-        for nb, rel, conf in _outgoing(cur):
-            if nb == nid:
-                continue
-            if nb not in impacted:
-                impacted[nb] = {"edges": [], "depth": depth + 1}
-            if depth + 1 == impacted[nb]["depth"]:
-                impacted[nb]["edges"].append((rel, conf))
-            if nb not in visited:
-                visited.add(nb)
-                queue.append((nb, depth + 1))
+    impacted = bfs_impact(
+        _G,
+        nid,
+        direction=direction,
+        max_depth=max_depth,
+        relation_filter=relation_filter,
+        include_inferred=include_inferred,
+    )
 
     total_impacted = len(impacted)
     ordered = sorted(impacted.items(), key=lambda kv: (kv[1]["depth"], kv[0]))
     truncated = total_impacted > limit
     selected = ordered[:limit]
-
-    from collections import Counter
 
     by_type: Counter = Counter()
     nodes_out = []

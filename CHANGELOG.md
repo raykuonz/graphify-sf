@@ -10,6 +10,13 @@ This project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 ### Added
+- **`graphify-sf impact` and `graphify-sf diff` read-only analysis commands (IT-0706).**
+  - `graphify-sf impact "<name>"` runs bounded, direction-aware BFS impact analysis (`--direction reverse|forward|both`,
+    default `reverse`; `--depth N`, default `3`; `--relation R`; `--json`; `--graph <path>`) sharing the traversal
+    implementation with the MCP `bfs_impact` tool. Exits 2 when the named node is not found.
+  - `graphify-sf diff <base.json> <head.json>` compares two `graph.json` snapshots by `(sf_type, name)` node identity
+    and `(source, target, relation)` edge identity, reporting deterministic grouped text or `--json` output, with
+    `--fail-on-change` exiting 1 when anything was added or removed.
 - **Aura Experience sites (`ExperienceBundle`) extraction (IT-0708).** Detects and extracts Aura-based Experience Cloud
   sites (`experiences/<Site>.site-meta.xml` with root `ExperienceBundle`, labelled with the file stem) and their route
   and view JSON items under `experiences/<Site>/routes/<name>.json` and `experiences/<Site>/views/<name>.json`
