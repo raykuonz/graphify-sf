@@ -1,0 +1,11 @@
+{
+  "activeViewId": "33333333-3333-3333-3333-333333333333",
+  "appPageId": "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
+  "configurationTags": [],
+  "id": "44444444-4444-4444-4444-444444444444",
+  "label": "Orphan Route",
+  "pageAccess": "UseParent",
+  "routeType": "unmatchedRouteType",
+  "type": "route",
+  "urlPrefix": "orphan"
+}

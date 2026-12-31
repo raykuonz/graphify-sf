@@ -218,6 +218,16 @@ def _is_lwr_content_json(path: Path) -> bool:
     )
 
 
+def _is_aura_experience_json(path: Path) -> bool:
+    """Return True if *path* sits at ``experiences/<Site>/routes/<name>.json`` or ``.../views/<name>.json``."""
+    if path.suffix != ".json":
+        return False
+    kind_dir = path.parent
+    site_dir = kind_dir.parent
+    exp_dir = site_dir.parent
+    return kind_dir.name in {"routes", "views"} and bool(site_dir.name) and exp_dir.name == "experiences"
+
+
 def _is_email_template_meta(path: Path, root: Path | None = None) -> bool:
     """Return True if *path* sits inside an ``email/`` metadata folder (at any depth)."""
     if root is not None:
@@ -244,7 +254,7 @@ def _classify_file(path: Path, root: Path | None = None) -> SFFileType | None:
         return _COMPOUND_EXT_MAP[suffix]
     if suffix in _SIMPLE_EXT_MAP:
         return _SIMPLE_EXT_MAP[suffix]
-    if _is_lwr_content_json(path):
+    if _is_lwr_content_json(path) or _is_aura_experience_json(path):
         return SFFileType.EXPERIENCE
     return None
 
