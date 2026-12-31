@@ -97,12 +97,11 @@ def test_every_analyzer_suffix_is_dispatched_to_the_intended_extractor():
         extract_external_credential,
         extract_lightning_message_channel,
     )
-    from graphify_sf.extract.experience import extract_experience_json
     from graphify_sf.extract.events import (
         extract_platform_event_channel,
         extract_platform_event_channel_member,
     )
-    from graphify_sf.extract.experience import extract_lwr_content_item
+    from graphify_sf.extract.experience import extract_experience_json
     from graphify_sf.extract.flow import extract_flow
     from graphify_sf.extract.omnistudio import (
         extract_omni_data_transform,
