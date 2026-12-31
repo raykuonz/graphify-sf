@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Translations xmlns="http://soap.sforce.com/2006/04/metadata">
+    <customLabels>
+        <label>Invalid Postcode Address ID</label>
+        <name>Addr_Id_Error</name>
+    </customLabels>
+    <customTabs>
+        <label>Thing (UK)</label>
+        <name>Thing__c</name>
+    </customTabs>
+</Translations>
