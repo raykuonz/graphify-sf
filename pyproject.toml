@@ -59,12 +59,12 @@ openai = ["openai>=1.58"]
 bedrock = ["boto3>=1.34.116"]
 ollama = ["openai>=1.58"]
 llm = ["openai>=1.58", "anthropic>=0.30"]  # openai-compat + claude
-docs = ["pypdf>=6.19", "python-docx", "openpyxl"]
+docs = ["pypdf>=7.2.0", "python-docx", "openpyxl"]  # CVE-2026-150312 fix — pypdf 6.21.x is vulnerable
 all = [
     "graspologic-native>=1.2.5",
     "neo4j", "matplotlib", "scipy", "watchdog>=3.0",
     "openai>=1.58", "anthropic>=0.30", "boto3>=1.34.116",
-    "pypdf>=6.19", "python-docx", "openpyxl",
+    "pypdf>=7.2.0", "python-docx", "openpyxl",
 ]
 dev = ["pytest>=7.0", "ruff>=0.4", "pip-audit>=2.7"]
 
