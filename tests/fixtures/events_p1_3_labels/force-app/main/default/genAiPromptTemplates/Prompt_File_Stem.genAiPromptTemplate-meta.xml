@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<GenAiPromptTemplate xmlns="http://soap.sforce.com/2006/04/metadata">
+    <developerName>Custom_Dev_Name</developerName>
+    <masterLabel>Human Prompt Label</masterLabel>
+    <primaryModel>sfdc_ai__DefaultOpenAIGPT4OmniMini</primaryModel>
+</GenAiPromptTemplate>

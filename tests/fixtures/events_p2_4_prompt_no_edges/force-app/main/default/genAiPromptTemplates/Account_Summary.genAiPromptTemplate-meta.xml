@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<GenAiPromptTemplate xmlns="http://soap.sforce.com/2006/04/metadata">
+    <developerName>Account_Summary</developerName>
+    <masterLabel>Account Summary</masterLabel>
+    <primaryModel>sfdc_ai__DefaultOpenAIGPT4OmniMini</primaryModel>
+    <inputs>
+        <apiName>Input:Account</apiName>
+        <definition>SOBJECT://Account</definition>
+        <required>true</required>
+    </inputs>
+    <templateVersions>
+        <content>Summarize {!$Input:Account.Name}.</content>
+        <primaryModel>sfdc_ai__DefaultOpenAIGPT4OmniMini</primaryModel>
+        <status>Published</status>
+        <versionIdentifier>v1</versionIdentifier>
+    </templateVersions>
+</GenAiPromptTemplate>

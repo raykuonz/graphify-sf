@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<GenAiPromptTemplate xmlns="http://soap.sforce.com/2006/04/metadata">
+    <developerName>Account_Summary_Prompt</developerName>
+    <masterLabel>Account Summary Prompt</masterLabel>
+    <primaryModel>sfdc_ai__DefaultOpenAIGPT4OmniMini</primaryModel>
+    <inputs>
+        <apiName>Input:Account</apiName>
+        <definition>SOBJECT://Account</definition>
+        <required>true</required>
+    </inputs>
+</GenAiPromptTemplate>
