@@ -19,6 +19,23 @@ This project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   - Unresolved names pointing to targets absent from the project produce no edge and no stub node and are counted once
     per unresolved name in the new `translations.references` coverage ledger analyzer.
   - `<customObjects>` / `<fields>`, `<reportTypes>`, and `globalValueSetTranslations` are deliberately out of scope.
+- **Service Cloud routing & entitlement metadata extraction (IT-0710).** Detects and extracts six metadata types, each
+  labelled with its file stem: `ServiceChannel` (`serviceChannels/*.serviceChannel-meta.xml`),
+  `ServicePresenceStatus` (`servicePresenceStatuses/*.servicePresenceStatus-meta.xml`), `Skill`
+  (`skills/*.skill-meta.xml`), `EntitlementProcess` (`entitlementProcesses/*.entitlementProcess-meta.xml`),
+  `MilestoneType` (`milestoneTypes/*.milestoneType-meta.xml`), and `PlatformEventSubscriberConfig`
+  (`platformEventSubscriberConfigs/*.platformEventSubscriberConfig-meta.xml`).
+  - Extracts `EXTRACTED` edges for `ServiceChannel` `<relatedEntityType>` → existing `CustomObject` (`references`),
+    `EntitlementProcess` `<SObjectType>` → existing `CustomObject` (`references`), `EntitlementProcess`
+    `<milestones><milestoneName>` → `MilestoneType` matching exact file stem or `<masterLabel>` (`uses`),
+    `EntitlementProcess` `<entryStartDateField>` / `<exitCriteriaFilterItems><field>` (`Object.Field`, deduplicated)
+    → existing `CustomField` (`references`), and `PlatformEventSubscriberConfig` `<platformEventConsumer>` → existing
+    `ApexTrigger` (`references`).
+  - `Skill` and `ServicePresenceStatus` contribute nodes only; `EntitlementProcess` `<timeTriggers><actions><name>`
+    workflow field-update names are deliberately left out of scope.
+  - Unresolved references (such as standard objects like `Case`, standard fields like `Case.CreatedDate`, or absent
+    milestones/triggers) produce no edge and no stub node and are counted in the new `service-cloud.references`
+    coverage ledger analyzer.
 - **`graphify-sf impact` and `graphify-sf diff` read-only analysis commands (IT-0706).**
   - `graphify-sf impact "<name>"` runs bounded, direction-aware BFS impact analysis (`--direction reverse|forward|both`,
     default `reverse`; `--depth N`, default `3`; `--relation R`; `--json`; `--graph <path>`) sharing the traversal

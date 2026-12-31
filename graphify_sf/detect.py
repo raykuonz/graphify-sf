@@ -113,6 +113,13 @@ _COMPOUND_EXT_MAP = {
     ".genAiPromptTemplate-meta.xml": SFFileType.AGENTFORCE,
     # Translations (IT-0709)
     ".translation-meta.xml": SFFileType.CONFIG,
+    # Service Cloud routing & entitlements (IT-0710)
+    ".serviceChannel-meta.xml": SFFileType.CONFIG,
+    ".servicePresenceStatus-meta.xml": SFFileType.CONFIG,
+    ".skill-meta.xml": SFFileType.CONFIG,
+    ".entitlementProcess-meta.xml": SFFileType.CONFIG,
+    ".milestoneType-meta.xml": SFFileType.CONFIG,
+    ".platformEventSubscriberConfig-meta.xml": SFFileType.CONFIG,
 }
 
 # OmniStudio files are only classified inside their singular or plural metadata directories.
@@ -140,6 +147,18 @@ _EVENTS_PROMPTS_DIR_MAP: dict[str, frozenset[str]] = {
 # Translation files are only classified inside their metadata directory.
 _TRANSLATIONS_DIR_MAP: dict[str, frozenset[str]] = {
     ".translation-meta.xml": frozenset({"translation", "translations"}),
+}
+
+# Service Cloud routing & entitlement metadata are only classified inside their metadata directories.
+_SERVICE_CLOUD_DIR_MAP: dict[str, frozenset[str]] = {
+    ".serviceChannel-meta.xml": frozenset({"serviceChannel", "serviceChannels"}),
+    ".servicePresenceStatus-meta.xml": frozenset({"servicePresenceStatus", "servicePresenceStatuses"}),
+    ".skill-meta.xml": frozenset({"skill", "skills"}),
+    ".entitlementProcess-meta.xml": frozenset({"entitlementProcess", "entitlementProcesses"}),
+    ".milestoneType-meta.xml": frozenset({"milestoneType", "milestoneTypes"}),
+    ".platformEventSubscriberConfig-meta.xml": frozenset(
+        {"platformEventSubscriberConfig", "platformEventSubscriberConfigs"}
+    ),
 }
 
 _SIMPLE_EXT_MAP = {
@@ -265,6 +284,7 @@ def _classify_file(path: Path, root: Path | None = None) -> SFFileType | None:
             or _CONNECTOR_DIR_MAP.get(suffix)
             or _EVENTS_PROMPTS_DIR_MAP.get(suffix)
             or _TRANSLATIONS_DIR_MAP.get(suffix)
+            or _SERVICE_CLOUD_DIR_MAP.get(suffix)
         )
         if allowed_dirs is not None and path.parent.name not in allowed_dirs:
             return None
