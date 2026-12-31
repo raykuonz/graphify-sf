@@ -100,6 +100,19 @@ def omni_data_transform_id(name: str) -> str:
     return make_sf_id("omnidatatransform", name)
 
 
+def digital_experience_bundle_id(name: str) -> str:
+    return make_sf_id("digitalexperiencebundle", name)
+
+
+def digital_experience_config_id(name: str) -> str:
+    return make_sf_id("digitalexperienceconfig", name)
+
+
+def digital_experience_item_id(workspace: str, content_type: str, api_name: str) -> str:
+    short_type = content_type[len("sfdc_cms__") :] if content_type.startswith("sfdc_cms__") else content_type
+    return make_sf_id("dxp", workspace, short_type, api_name)
+
+
 _HOST_RE = re.compile(r"[a-z0-9.-]+|[0-9a-f:]+")
 
 

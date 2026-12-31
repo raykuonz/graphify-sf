@@ -10,6 +10,20 @@ This project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 ### Added
+- **Experience Cloud LWR (Digital Experience) extraction (IT-0702).** Detects and extracts modern Enhanced LWR sites:
+  `DigitalExperienceBundle` (`digitalExperiences/site/<Workspace>/<Workspace>.digitalExperience-meta.xml`),
+  `DigitalExperienceConfig` (`digitalExperienceConfigs/*.digitalExperienceConfig-meta.xml`), and one node per
+  `sfdc_cms__*/<apiName>/` content item (`DigitalExperienceAppPage`, `DigitalExperienceBrandingSet`,
+  `DigitalExperienceLanguageSettings`, `DigitalExperienceMobilePublisherConfig`, `DigitalExperienceRoute`,
+  `DigitalExperienceSite`, `DigitalExperienceStyles`, `DigitalExperienceTheme`, `DigitalExperienceThemeLayout`,
+  `DigitalExperienceView`), labelled with its `apiName`.
+  - Extracts `EXTRACTED` edges for route → same-workspace view (`routes_to`), view → themeLayout composed through the
+    workspace theme's `layouts[]` or direct `apiName` match (`uses`), theme → themeLayout (`uses`), appPage → theme
+    (`uses`), and component tree `"type": "component"` `"definition": "c:<name>"` → local `LWCComponent` (`uses`),
+    walking nested regions/components to any depth.
+  - Non-`c:` namespaces (e.g. `community_layout:*`, managed packages), `"type": "region"` nodes, and `attributes`
+    strings produce no local LWC edges; unresolved LWR references produce no edges or stubs and are recorded in the
+    `experience-lwr.references` coverage ledger analyzer.
 - **OmniStudio metadata extraction (IT-0701).** Detects and extracts the four modern Metadata API OmniStudio types
   (accepting both singular and plural directory spellings): `OmniScript` (`omniScripts/*.os-meta.xml`),
   `OmniIntegrationProcedure` (`omniIntegrationProcedures/*.oip-meta.xml`), `OmniUiCard`

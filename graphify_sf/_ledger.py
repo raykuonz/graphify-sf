@@ -29,6 +29,7 @@ from __future__ import annotations
 ANALYZERS: dict[str, dict] = {
     "callout-edges.apex": {"suffixes": (".cls", ".trigger"), "enabled": True, "marker": "_sites"},
     "callout-edges.flow-http": {"suffixes": (".flow-meta.xml",), "enabled": True, "marker": "_sites"},
+    "experience-lwr.references": {"suffixes": (".json",), "enabled": True, "marker": "_sites"},
     "omnistudio.references": {
         "suffixes": (".os-meta.xml", ".oip-meta.xml", ".ouc-meta.xml", ".rpt-meta.xml"),
         "enabled": True,
