@@ -10,6 +10,15 @@ This project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 ### Added
+- **`graphify-sf orphans` read-only dead-metadata report (IT-0705).** Lists components that nothing points at without
+  modifying `graph.json` or re-scanning the repository.
+  - A node counts as in use if it has a direct inbound edge from a real (non-stub) node that is not a self-loop and
+    whose relation is not `contains`, or if any descendant reachable via `contains` is in use (propagated recursively
+    so Apex calls targeting `ApexMethod` nodes keep the parent `ApexClass` in use). Method sub-nodes are never listed.
+  - Default scope covers `ApexClass`, `CustomField`, `Flow`, `ValidationRule`, `LWCComponent`, `AuraComponent`, and
+    `PermissionSet` (excluding entry-point and container types such as `ApexTrigger` and `CustomObject`).
+  - Supports `--graph <path>` (default `graphify-sf-out/graph.json`), `--json`, `--types A,B,C`, `--all`, and
+    `--limit N` (caps rows per type in text mode while keeping summary counts full).
 - **Experience Cloud LWR (Digital Experience) extraction (IT-0702).** Detects and extracts modern Enhanced LWR sites:
   `DigitalExperienceBundle` (`digitalExperiences/site/<Workspace>/<Workspace>.digitalExperience-meta.xml`),
   `DigitalExperienceConfig` (`digitalExperienceConfigs/*.digitalExperienceConfig-meta.xml`), and one node per
