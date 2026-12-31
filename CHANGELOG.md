@@ -9,6 +9,12 @@ This project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+---
+
+## [0.6.2] — 2026-12-31
+
+Dependency security refresh and four Apex/FlexiPage extraction fixes.
+
 ### Fixed
 - **Apex `Database.*` DML is now detected (#59).** `Database.insert`, `update`, `upsert`, `delete`, `merge`, and
   `undelete` (including `AccessLevel.USER_MODE` overloads) resolve their first argument through `_extract_var_types`
@@ -1103,6 +1109,7 @@ pairs ever survived).
 - `.graphifysfignore` for exclude patterns (gitignore syntax)
 
 [Unreleased]: https://github.com/raykuonz/graphify-sf/compare/v0.6.1...HEAD
+[0.6.2]: https://github.com/raykuonz/graphify-sf/compare/v0.6.1...v0.6.2
 [0.6.1]: https://github.com/raykuonz/graphify-sf/compare/v0.6.0...v0.6.1
 [0.6.0]: https://github.com/raykuonz/graphify-sf/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/raykuonz/graphify-sf/compare/v0.4.7...v0.5.0
