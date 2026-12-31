@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<OmniUiCard xmlns="http://soap.sforce.com/2006/04/metadata">
+    <dataSourceConfig>{&quot;dataSource&quot;:{&quot;type&quot;:&quot;IntegrationProcedures&quot;,&quot;value&quot;:{&quot;ipMethod&quot;:&quot;quote_calculate&quot;}}}</dataSourceConfig>
+    <isActive>true</isActive>
+    <name>AccountClassification</name>
+    <omniUiCardType>Parent</omniUiCardType>
+    <propertySetConfig>{&quot;title&quot;:&quot;Account Classification&quot;}</propertySetConfig>
+    <versionNumber>1.0</versionNumber>
+</OmniUiCard>

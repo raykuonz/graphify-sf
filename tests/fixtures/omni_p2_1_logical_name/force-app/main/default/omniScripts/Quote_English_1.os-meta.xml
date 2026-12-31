@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<OmniScript xmlns="http://soap.sforce.com/2006/04/metadata">
+    <isActive>true</isActive>
+    <language>English</language>
+    <name>quote_calculate</name>
+    <omniProcessElements>
+        <name>Step1</name>
+        <type>Step</type>
+        <propertySetConfig>{&quot;label&quot;:&quot;Step 1&quot;}</propertySetConfig>
+    </omniProcessElements>
+    <subType>Quote</subType>
+    <type>Sales</type>
+    <versionNumber>1.0</versionNumber>
+</OmniScript>

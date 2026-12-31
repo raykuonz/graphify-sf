@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<OmniIntegrationProcedure xmlns="http://soap.sforce.com/2006/04/metadata">
+    <isActive>true</isActive>
+    <isProcedure>true</isProcedure>
+    <language>Procedure</language>
+    <name>remote_ip</name>
+    <omniProcessElements>
+        <name>RemoteActionIP</name>
+        <type>Remote Action</type>
+        <propertySetConfig>{&quot;remoteClass&quot;:&quot;MyController&quot;,&quot;remoteMethod&quot;:&quot;run&quot;}</propertySetConfig>
+    </omniProcessElements>
+    <subType>Remote</subType>
+    <type>Sales</type>
+    <versionNumber>1.0</versionNumber>
+</OmniIntegrationProcedure>

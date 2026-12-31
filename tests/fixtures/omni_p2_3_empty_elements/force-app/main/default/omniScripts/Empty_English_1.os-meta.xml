@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<OmniScript xmlns="http://soap.sforce.com/2006/04/metadata">
+    <isActive>true</isActive>
+    <language>English</language>
+    <name>empty_script</name>
+    <omniProcessElements/>
+    <subType>Empty</subType>
+    <type>Sales</type>
+    <versionNumber>1.0</versionNumber>
+</OmniScript>
