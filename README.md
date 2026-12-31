@@ -626,6 +626,7 @@ graphify-sf check-update . || graphify-sf . --update --no-viz
 | `PlatformEventChannel` | `platformEventChannels/*.platformEventChannel-meta.xml` | Platform event / CDC channel node labelled with its file stem; targeted by `PlatformEventChannelMember` `<eventChannel>` (`uses`) |
 | `PlatformEventChannelMember` | `platformEventChannelMembers/*.platformEventChannelMember-meta.xml` | Channel subscription node labelled with its file stem; links `<eventChannel>` → `PlatformEventChannel` (`uses`, exact or `<name>__chn`) and `<selectedEntity>` → existing `CustomObject` / `PlatformEvent` (`references`) |
 | `GenAiPromptTemplate` | `genAiPromptTemplates/*.genAiPromptTemplate-meta.xml` | Agentforce prompt template node labelled with `<developerName>` (falling back to file stem); nodes only (no invented edges) |
+| `Translations` | `translations/*.translation-meta.xml` | Language translation file node labelled with its file stem (e.g. `de`, `en_GB`); links `<customLabels>`, `<customTabs>`, `<customApplications>`, and `<quickActions>` `<name>` entries to existing `CustomLabel`, `CustomTab`, `CustomApplication`, and `QuickAction` nodes (`references`) |
 
 ### Edge Relations
 
@@ -635,7 +636,7 @@ graphify-sf check-update . || graphify-sf . --update --no-viz
 | `queries` | Apex performs SOQL query on this sObject |
 | `dml` | Apex performs insert/update/delete/upsert on this object |
 | `calls` | Apex class/method calls another class/method, or OmniScript / OmniIntegrationProcedure invokes an Apex remote class |
-| `references` | Apex (including custom fields), Flow, LWC, ValidationRule, Layout, Profile, PermissionSet (`<customPermissions>` → `CustomPermission`), `CustomPermission` (`<requiredPermission>`), `EmailTemplate` (`<relatedEntityType>` → existing `CustomObject`), `PlatformEventChannelMember` (`<selectedEntity>` → existing `CustomObject` / `PlatformEvent`), or OmniDataTransform references this metadata |
+| `references` | Apex (including custom fields), Flow, LWC, ValidationRule, Layout, Profile, PermissionSet (`<customPermissions>` → `CustomPermission`), `CustomPermission` (`<requiredPermission>`), `EmailTemplate` (`<relatedEntityType>` → existing `CustomObject`), `PlatformEventChannelMember` (`<selectedEntity>` → existing `CustomObject` / `PlatformEvent`), `Translations` (translation `<customLabels>`, `<customTabs>`, `<customApplications>`, `<quickActions>` → existing `CustomLabel`, `CustomTab`, `CustomApplication`, `QuickAction`), or OmniDataTransform references this metadata |
 | `contains` | Parent contains child (Object→Field, Class→Method) |
 | `extends` | Apex class extends a superclass |
 | `implements` | Apex class implements an interface |
@@ -675,8 +676,8 @@ stub node (`stub: true`, no `source_file`); a real node always replaces a stub.
 
 `status` is `complete` when no file failed, `partial` or `failed` otherwise, and `not_run` when the analyzer did not run
 (a merged graph carries statuses only). `capabilities` lists the complete analyzers (currently `callout-edges.apex`,
-`callout-edges.flow-http`, `connector.references`, `experience-lwr.references`, `experience.aura.references`, `platform-events.references`, and `omnistudio.references`). A graph without the block was never analysed. `unresolved`
-counts call sites, connector metadata references, platform event channel references, Experience Cloud LWR or Aura references, or OmniStudio mentions that did not reach a known target in the project, so when it is above zero read
+`callout-edges.flow-http`, `connector.references`, `experience-lwr.references`, `experience.aura.references`, `omnistudio.references`, `platform-events.references`, and `translations.references`). A graph without the block was never analysed. `unresolved`
+counts call sites, connector metadata references, platform event channel references, translation references, Experience Cloud LWR or Aura references, or OmniStudio mentions that did not reach a known target in the project, so when it is above zero read
 "nothing calls this target" as a candidate, not a fact. `graphify-sf stats` and the MCP `graph_stats` tool show the
 ledger.
 
