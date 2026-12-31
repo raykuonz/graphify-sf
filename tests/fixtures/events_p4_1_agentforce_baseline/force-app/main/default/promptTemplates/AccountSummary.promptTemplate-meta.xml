@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<PromptTemplate xmlns="http://soap.sforce.com/2006/04/metadata">
+    <masterLabel>Account Summary</masterLabel>
+    <promptTemplateType>einstein_gpt__fieldsGeneration</promptTemplateType>
+    <primaryObject>Account</primaryObject>
+</PromptTemplate>

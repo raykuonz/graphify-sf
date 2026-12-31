@@ -133,6 +133,18 @@ def email_template_id(name: str) -> str:
     return make_sf_id("emailtemplate", name)
 
 
+def platform_event_channel_id(name: str) -> str:
+    return make_sf_id("platformeventchannel", name)
+
+
+def platform_event_channel_member_id(name: str) -> str:
+    return make_sf_id("platformeventchannelmember", name)
+
+
+def gen_ai_prompt_template_id(name: str) -> str:
+    return make_sf_id("genaiprompttemplate", name)
+
+
 _HOST_RE = re.compile(r"[a-z0-9.-]+|[0-9a-f:]+")
 
 

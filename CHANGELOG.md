@@ -21,6 +21,17 @@ This project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
     are ignored).
   - Unresolved `c:` component references produce no edge and no stub node and are counted in the new
     `experience.aura.references` coverage ledger analyzer.
+- **Platform event channels and Agentforce prompt templates (IT-0707).** Detects and extracts `PlatformEventChannel`
+  (`platformEventChannels/*.platformEventChannel-meta.xml`, labelled with file stem), `PlatformEventChannelMember`
+  (`platformEventChannelMembers/*.platformEventChannelMember-meta.xml`, labelled with file stem), and
+  `GenAiPromptTemplate` (`genAiPromptTemplates/*.genAiPromptTemplate-meta.xml`, labelled with `<developerName>` or
+  file stem fallback).
+  - Extracts `EXTRACTED` edges for `PlatformEventChannelMember` `<eventChannel>` → `PlatformEventChannel` (`uses`,
+    matching exact apiName or falling back to `<name>__chn`) and `<selectedEntity>` → existing `CustomObject` /
+    `PlatformEvent` (`references`).
+  - Unresolved channel or entity names (such as standard `ChangeEvents` or `AccountChangeEvent` absent from the repo)
+    produce no edge and no stub node and are counted in the new `platform-events.references` coverage ledger analyzer.
+  - `GenAiPromptTemplate` contributes nodes only — no edges of any kind (including `primaryModel`).
 - **`graphify-sf orphans` read-only dead-metadata report (IT-0705).** Lists components that nothing points at without
   modifying `graph.json` or re-scanning the repository.
   - A node counts as in use if it has a direct inbound edge from a real (non-stub) node that is not a self-loop and

@@ -107,6 +107,10 @@ _COMPOUND_EXT_MAP = {
     ".customPermission-meta.xml": SFFileType.CONFIG,
     ".externalCredential-meta.xml": SFFileType.CONFIG,
     ".email-meta.xml": SFFileType.CONFIG,
+    # Platform event channels & Agentforce prompt templates (IT-0707)
+    ".platformEventChannel-meta.xml": SFFileType.CONFIG,
+    ".platformEventChannelMember-meta.xml": SFFileType.CONFIG,
+    ".genAiPromptTemplate-meta.xml": SFFileType.AGENTFORCE,
 }
 
 # OmniStudio files are only classified inside their singular or plural metadata directories.
@@ -122,6 +126,13 @@ _CONNECTOR_DIR_MAP: dict[str, frozenset[str]] = {
     ".messageChannel-meta.xml": frozenset({"messageChannel", "messageChannels"}),
     ".customPermission-meta.xml": frozenset({"customPermission", "customPermissions"}),
     ".externalCredential-meta.xml": frozenset({"externalCredential", "externalCredentials"}),
+}
+
+# Platform event channels and GenAi prompt templates are only classified inside their metadata directories.
+_EVENTS_PROMPTS_DIR_MAP: dict[str, frozenset[str]] = {
+    ".platformEventChannel-meta.xml": frozenset({"platformEventChannel", "platformEventChannels"}),
+    ".platformEventChannelMember-meta.xml": frozenset({"platformEventChannelMember", "platformEventChannelMembers"}),
+    ".genAiPromptTemplate-meta.xml": frozenset({"genAiPromptTemplate", "genAiPromptTemplates"}),
 }
 
 _SIMPLE_EXT_MAP = {
@@ -242,7 +253,9 @@ def _classify_file(path: Path, root: Path | None = None) -> SFFileType | None:
     """Classify a single file by compound extension."""
     suffix = _compound_suffix(path)
     if suffix in _COMPOUND_EXT_MAP:
-        allowed_dirs = _OMNI_DIR_MAP.get(suffix) or _CONNECTOR_DIR_MAP.get(suffix)
+        allowed_dirs = (
+            _OMNI_DIR_MAP.get(suffix) or _CONNECTOR_DIR_MAP.get(suffix) or _EVENTS_PROMPTS_DIR_MAP.get(suffix)
+        )
         if allowed_dirs is not None and path.parent.name not in allowed_dirs:
             return None
         if suffix == ".email-meta.xml" and not _is_email_template_meta(path, root):

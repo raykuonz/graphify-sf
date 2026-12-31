@@ -50,6 +50,14 @@ ANALYZERS: dict[str, dict] = {
         "enabled": True,
         "marker": "_sites",
     },
+    "platform-events.references": {
+        "suffixes": (
+            ".platformEventChannel-meta.xml",
+            ".platformEventChannelMember-meta.xml",
+        ),
+        "enabled": True,
+        "marker": "_sites",
+    },
 }
 
 # Worst to best. A merge keeps the lowest rank.

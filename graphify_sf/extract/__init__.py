@@ -51,6 +51,12 @@ from .connector import (
     resolve_connectors,
 )
 from .doc import extract_doc_file
+from .events import (
+    extract_gen_ai_prompt_template,
+    extract_platform_event_channel,
+    extract_platform_event_channel_member,
+    resolve_platform_events,
+)
 from .experience import (
     extract_digital_experience_bundle,
     extract_digital_experience_config,
@@ -185,6 +191,10 @@ _DISPATCH: dict[str, object] = {
     ".customPermission-meta.xml": extract_custom_permission,
     ".externalCredential-meta.xml": extract_external_credential,
     ".email-meta.xml": extract_email_template,
+    # Platform event channels & Agentforce prompt templates (IT-0707)
+    ".platformEventChannel-meta.xml": extract_platform_event_channel,
+    ".platformEventChannelMember-meta.xml": extract_platform_event_channel_member,
+    ".genAiPromptTemplate-meta.xml": extract_gen_ai_prompt_template,
     # Simple extensions
     ".cls": extract_apex_class,
     ".trigger": extract_apex_trigger,
@@ -714,6 +724,15 @@ def extract(
     # _ensure_stub_nodes so absent channels/permissions/external credentials/objects
     # never become stubs and count in the connector.references coverage ledger.
     for path, extra in resolve_connectors(all_nodes, all_edges).items():
+        key = Path(path)
+        if key in outcomes:
+            ok, sites, unresolved = outcomes[key]
+            outcomes[key] = (ok, sites, unresolved + extra)
+
+    # Platform event channel resolution (E1-E3) runs before _stub_missing_endpoints and
+    # _ensure_stub_nodes so absent channels/objects never become stubs and count in the
+    # platform-events.references coverage ledger.
+    for path, extra in resolve_platform_events(all_nodes, all_edges).items():
         key = Path(path)
         if key in outcomes:
             ok, sites, unresolved = outcomes[key]
