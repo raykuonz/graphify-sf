@@ -127,7 +127,7 @@ jobs:
             target-arch: x64
             asset-name: graphify-sf-darwin-x64
 
-          - runner: macos-14
+          - runner: macos-15
             target-os: darwin
             target-arch: arm64
             asset-name: graphify-sf-darwin-arm64
