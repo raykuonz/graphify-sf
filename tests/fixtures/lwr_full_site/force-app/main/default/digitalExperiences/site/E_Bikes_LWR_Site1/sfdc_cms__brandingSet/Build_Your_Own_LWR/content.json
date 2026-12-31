@@ -1,0 +1,12 @@
+{
+    "type": "sfdc_cms__brandingSet",
+    "title": "Build_Your_Own_LWR",
+    "contentBody": {
+        "brandingSetType": "APP",
+        "definitionName": "talon-template-byo:branding",
+        "values": {
+            "BackgroundColor": "#ffffff"
+        }
+    },
+    "urlName": "build-your-own-lwr"
+}

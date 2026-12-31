@@ -1,0 +1,8 @@
+{
+    "type": "sfdc_cms__appPage",
+    "title": "mainAppPage",
+    "contentBody": {
+        "currentThemeId": "Build_Your_Own_LWR"
+    },
+    "urlName": "mainapppage"
+}

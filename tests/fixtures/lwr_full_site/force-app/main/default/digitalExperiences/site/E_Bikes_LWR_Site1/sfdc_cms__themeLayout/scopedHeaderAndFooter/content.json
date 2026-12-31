@@ -1,0 +1,28 @@
+{
+    "type": "sfdc_cms__themeLayout",
+    "title": "scopedHeaderAndFooter",
+    "contentBody": {
+        "component": {
+            "id": "tl-root-1",
+            "type": "component",
+            "definition": "community_byo:scopedHeaderAndFooter",
+            "attributes": {},
+            "children": [
+                {
+                    "id": "tl-reg-1",
+                    "name": "header",
+                    "type": "region",
+                    "children": [
+                        {
+                            "id": "tl-nav-1",
+                            "type": "component",
+                            "definition": "c:navigationMenu",
+                            "attributes": {}
+                        }
+                    ]
+                }
+            ]
+        }
+    },
+    "urlName": "scopedheaderandfooter"
+}

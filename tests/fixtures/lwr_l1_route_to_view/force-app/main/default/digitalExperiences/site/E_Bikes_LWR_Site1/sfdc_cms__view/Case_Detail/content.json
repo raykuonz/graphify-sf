@@ -1,0 +1,14 @@
+{
+    "type": "sfdc_cms__view",
+    "title": "Case_Detail",
+    "contentBody": {
+        "component": {
+            "id": "c1",
+            "type": "component",
+            "definition": "community_layout:sldsFlexibleLayout",
+            "children": []
+        },
+        "viewType": "detail-500"
+    },
+    "urlName": "case-detail"
+}

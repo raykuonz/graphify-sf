@@ -1,0 +1,14 @@
+{
+    "type": "sfdc_cms__themeLayout",
+    "title": "snaThemeLayout",
+    "contentBody": {
+        "component": {
+            "id": "sna-root-1",
+            "type": "component",
+            "definition": "community_layout:simpleThemeLayout",
+            "attributes": {},
+            "children": []
+        }
+    },
+    "urlName": "snathemelayout"
+}

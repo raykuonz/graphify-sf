@@ -1,0 +1,10 @@
+{
+    "type": "sfdc_cms__route",
+    "title": "Case_Detail__c",
+    "contentBody": {
+        "activeViewId": "Case_Detail",
+        "routeType": "detail-500",
+        "urlPrefix": "case"
+    },
+    "urlName": "case-detail--c"
+}

@@ -1,0 +1,13 @@
+{
+    "type": "sfdc_cms__themeLayout",
+    "title": "scopedHeaderAndFooter",
+    "contentBody": {
+        "component": {
+            "id": "tl1",
+            "type": "component",
+            "definition": "community_byo:scopedHeaderAndFooter",
+            "children": []
+        }
+    },
+    "urlName": "scopedheaderandfooter"
+}

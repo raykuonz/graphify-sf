@@ -1,0 +1,23 @@
+{
+    "type": "sfdc_cms__view",
+    "title": "Case_Detail",
+    "contentBody": {
+        "component": {
+            "id": "v-root-1",
+            "type": "component",
+            "definition": "community_layout:sldsFlexibleLayout",
+            "children": [
+                {
+                    "id": "v-reg-1",
+                    "name": "content",
+                    "type": "region",
+                    "children": []
+                }
+            ]
+        },
+        "dataProviders": [],
+        "themeLayoutType": "Inner",
+        "viewType": "detail-500"
+    },
+    "urlName": "case-detail"
+}

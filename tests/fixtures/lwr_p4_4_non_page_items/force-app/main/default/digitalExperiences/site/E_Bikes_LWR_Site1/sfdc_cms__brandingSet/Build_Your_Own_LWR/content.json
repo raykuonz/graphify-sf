@@ -1,0 +1,12 @@
+{
+    "type": "sfdc_cms__brandingSet",
+    "title": "Build_Your_Own_LWR",
+    "contentBody": {
+        "brandingSetType": "APP",
+        "definitionName": "c:hero",
+        "values": {
+            "Link": "c:hero"
+        }
+    },
+    "urlName": "build-your-own-lwr"
+}

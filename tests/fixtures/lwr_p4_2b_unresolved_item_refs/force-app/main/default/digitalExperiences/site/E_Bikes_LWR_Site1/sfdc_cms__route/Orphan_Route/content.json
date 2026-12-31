@@ -1,0 +1,8 @@
+{
+    "type": "sfdc_cms__route",
+    "title": "Orphan_Route",
+    "contentBody": {
+        "routeType": "missing-view-type"
+    },
+    "urlName": "orphan-route"
+}

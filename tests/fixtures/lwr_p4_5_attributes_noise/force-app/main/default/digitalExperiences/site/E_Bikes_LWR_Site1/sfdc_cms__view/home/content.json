@@ -1,0 +1,37 @@
+{
+    "type": "sfdc_cms__view",
+    "title": "home",
+    "contentBody": {
+        "component": {
+            "id": "root",
+            "type": "component",
+            "definition": "community_layout:sldsFlexibleLayout",
+            "children": [
+                {
+                    "id": "r1",
+                    "name": "content",
+                    "type": "region",
+                    "children": [
+                        {
+                            "id": "sec1",
+                            "type": "component",
+                            "definition": "community_layout:section",
+                            "attributes": {
+                                "buttonLabel": "c:hero",
+                                "url": "https://example.com:8080/c:hero",
+                                "sectionConfig": "{\"definition\":\"c:hero\",\"nested\":\"c:hero\"}",
+                                "nestedObj": {
+                                    "definition": "c:hero",
+                                    "type": "component"
+                                }
+                            },
+                            "children": []
+                        }
+                    ]
+                }
+            ]
+        },
+        "viewType": "home"
+    },
+    "urlName": "home"
+}

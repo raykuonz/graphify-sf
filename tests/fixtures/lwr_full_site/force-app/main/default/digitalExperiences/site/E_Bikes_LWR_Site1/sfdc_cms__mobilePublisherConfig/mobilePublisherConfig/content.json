@@ -1,0 +1,8 @@
+{
+    "type": "sfdc_cms__mobilePublisherConfig",
+    "title": "mobilePublisherConfig",
+    "contentBody": {
+        "appVersion": "1.0"
+    },
+    "urlName": "mobilepublisherconfig"
+}

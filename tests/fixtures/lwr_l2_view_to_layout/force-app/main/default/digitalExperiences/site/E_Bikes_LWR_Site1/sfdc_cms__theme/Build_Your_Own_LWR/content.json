@@ -1,0 +1,13 @@
+{
+    "type": "sfdc_cms__theme",
+    "title": "Build_Your_Own_LWR",
+    "contentBody": {
+        "layouts": [
+            {
+                "layoutId": "scopedHeaderAndFooter",
+                "layoutType": "Inner"
+            }
+        ]
+    },
+    "urlName": "build-your-own-lwr"
+}

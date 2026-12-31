@@ -1,0 +1,14 @@
+{
+    "type": "sfdc_cms__styles",
+    "title": "print_css",
+    "contentBody": {
+        "sfdc_cms:media": {
+            "source": {
+                "type": "file",
+                "ref": "0sNDe0000004g0U",
+                "mimeType": "text/css"
+            }
+        }
+    },
+    "urlName": "print-css"
+}

@@ -1,0 +1,28 @@
+{
+    "type": "sfdc_cms__view",
+    "title": "home",
+    "contentBody": {
+        "component": {
+            "id": "root",
+            "type": "component",
+            "definition": "community_layout:sldsFlexibleLayout",
+            "children": [
+                {
+                    "id": "r1",
+                    "name": "content",
+                    "type": "region",
+                    "children": []
+                },
+                {
+                    "id": "r2",
+                    "name": "sneaky",
+                    "type": "region",
+                    "definition": "c:hero",
+                    "children": []
+                }
+            ]
+        },
+        "viewType": "home"
+    },
+    "urlName": "home"
+}
