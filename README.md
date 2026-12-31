@@ -586,6 +586,10 @@ graphify-sf check-update . || graphify-sf . --update --no-viz
 | `GenAiPlannerBundle` | `.genAiPlannerBundle-meta.xml` | Agent planner — maps to sub-agent topics |
 | `AiAuthoringBundle` | `.aiAuthoringBundle-meta.xml` | Authoring container linking Bot to BotVersion |
 | `PromptTemplate` | `.promptTemplate-meta.xml` | AI prompt template — primary object, flex action references |
+| `OmniScript` | `omniScripts/*.os-meta.xml` | Guided flow logical `<name>` (merged across versions), invoked Integration Procedures, DataRaptors, LWCs, Apex remote actions |
+| `OmniIntegrationProcedure` | `omniIntegrationProcedures/*.oip-meta.xml` | Server-side procedure logical `<name>`, Apex remote actions, DataRaptors, sub-procedures |
+| `OmniUiCard` | `omniUiCard/*.ouc-meta.xml` | FlexCard logical `<name>`, Integration Procedure data source (`dataSourceConfig`) |
+| `OmniDataTransform` | `omniDataTransforms/*.rpt-meta.xml` | DataRaptor logical `<name>`, referenced SObjects and custom (`__c`) fields |
 
 ### Edge Relations
 
@@ -594,12 +598,13 @@ graphify-sf check-update . || graphify-sf . --update --no-viz
 | `triggers` | Apex trigger fires on DML events for this object |
 | `queries` | Apex performs SOQL query on this sObject |
 | `dml` | Apex performs insert/update/delete/upsert on this object |
-| `calls` | Apex class/method calls another class/method |
-| `references` | Apex (including custom fields), Flow, LWC, ValidationRule, Layout, or Profile references this metadata |
+| `calls` | Apex class/method calls another class/method, or OmniScript / OmniIntegrationProcedure invokes an Apex remote class |
+| `references` | Apex (including custom fields), Flow, LWC, ValidationRule, Layout, Profile, or OmniDataTransform references this metadata |
 | `contains` | Parent contains child (Object→Field, Class→Method) |
 | `extends` | Apex class extends a superclass |
 | `implements` | Apex class implements an interface |
-| `invokes` | Flow calls a subflow, or Agentforce action calls an Apex class / Flow |
+| `invokes` | Flow calls a subflow, Agentforce action calls an Apex class / Flow, OmniScript calls an OmniIntegrationProcedure or OmniDataTransform, or OmniUiCard invokes an OmniIntegrationProcedure |
+| `uses` | LWC embeds a child LWC, QuickAction/OmniScript uses a local LWC bundle, or ExternalService uses a NamedCredential |
 | `makes_callout` | Apex class/trigger or Flow calls a Named Credential, External Service or external host (see below) |
 
 ### Integration endpoints and the coverage ledger
@@ -632,9 +637,11 @@ stub node (`stub: true`, no `source_file`); a real node always replaces a stub.
 ```
 
 `status` is `complete` when no file failed, `partial` or `failed` otherwise, and `not_run` when the analyzer did not run
-(a merged graph carries statuses only). `capabilities` lists the complete analyzers. A graph without the block was never
-analysed. `unresolved` counts call sites that did not reach a credential or host, so when it is above zero read "nothing
-calls this endpoint" as a candidate, not a fact. `graphify-sf stats` and the MCP `graph_stats` tool show the ledger.
+(a merged graph carries statuses only). `capabilities` lists the complete analyzers (currently `callout-edges.apex`,
+`callout-edges.flow-http`, and `omnistudio.references`). A graph without the block was never analysed. `unresolved`
+counts call sites or OmniStudio mentions that did not reach a known target in the project, so when it is above zero read
+"nothing calls this target" as a candidate, not a fact. `graphify-sf stats` and the MCP `graph_stats` tool show the
+ledger.
 
 ---
 

@@ -84,6 +84,22 @@ def prompt_template_id(name: str) -> str:
     return make_sf_id("prompttemplate", name)
 
 
+def omni_script_id(name: str) -> str:
+    return make_sf_id("omniscript", name)
+
+
+def omni_ip_id(name: str) -> str:
+    return make_sf_id("omniip", name)
+
+
+def omni_card_id(name: str) -> str:
+    return make_sf_id("omnicard", name)
+
+
+def omni_data_transform_id(name: str) -> str:
+    return make_sf_id("omnidatatransform", name)
+
+
 _HOST_RE = re.compile(r"[a-z0-9.-]+|[0-9a-f:]+")
 
 
