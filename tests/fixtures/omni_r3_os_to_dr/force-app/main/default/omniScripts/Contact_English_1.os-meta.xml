@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<OmniScript xmlns="http://soap.sforce.com/2006/04/metadata">
+    <isActive>true</isActive>
+    <language>English</language>
+    <name>contact_flow</name>
+    <omniProcessElements>
+        <name>DR_ExtractContact</name>
+        <type>DataRaptor Extract Action</type>
+        <propertySetConfig>{&quot;bundle&quot;:&quot;ContactExtractTBE&quot;,&quot;preTransformBundle&quot;:&quot;&quot;,&quot;postTransformBundle&quot;:&quot;&quot;}</propertySetConfig>
+    </omniProcessElements>
+    <subType>Contact</subType>
+    <type>Sales</type>
+    <versionNumber>1.0</versionNumber>
+</OmniScript>

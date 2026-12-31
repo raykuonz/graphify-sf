@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<OmniDataTransform xmlns="http://soap.sforce.com/2006/04/metadata">
+    <active>true</active>
+    <name>AccountExtract</name>
+    <omniDataTransformItem>
+        <disabled>false</disabled>
+        <inputFieldName>Status__c</inputFieldName>
+        <inputObjectName>Account</inputObjectName>
+        <outputFieldName>Account:Status</outputFieldName>
+        <outputObjectName>json</outputObjectName>
+    </omniDataTransformItem>
+    <type>Extract</type>
+</OmniDataTransform>

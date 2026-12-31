@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<OmniIntegrationProcedure xmlns="http://soap.sforce.com/2006/04/metadata">
+    <isActive>true</isActive>
+    <isProcedure>true</isProcedure>
+    <language>Procedure</language>
+    <name>quote_calculate</name>
+    <propertySetConfig>{&quot;chainableCpuLimit&quot;:5000}</propertySetConfig>
+    <subType>calculate</subType>
+    <type>quote</type>
+    <versionNumber>1.0</versionNumber>
+</OmniIntegrationProcedure>

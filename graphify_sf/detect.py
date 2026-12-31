@@ -30,6 +30,7 @@ class SFFileType(str, Enum):
     AUTOMATION = "automation"
     EXPERIENCE = "experience"
     AGENTFORCE = "agentforce"
+    OMNISTUDIO = "omnistudio"
 
 
 # Compound extensions MUST be checked first
@@ -94,6 +95,19 @@ _COMPOUND_EXT_MAP = {
     ".genAiPlannerBundle-meta.xml": SFFileType.AGENTFORCE,
     ".aiAuthoringBundle-meta.xml": SFFileType.AGENTFORCE,
     ".promptTemplate-meta.xml": SFFileType.AGENTFORCE,
+    # OmniStudio
+    ".os-meta.xml": SFFileType.OMNISTUDIO,
+    ".oip-meta.xml": SFFileType.OMNISTUDIO,
+    ".ouc-meta.xml": SFFileType.OMNISTUDIO,
+    ".rpt-meta.xml": SFFileType.OMNISTUDIO,
+}
+
+# OmniStudio files are only classified inside their singular or plural metadata directories.
+_OMNI_DIR_MAP: dict[str, frozenset[str]] = {
+    ".os-meta.xml": frozenset({"omniScript", "omniScripts"}),
+    ".oip-meta.xml": frozenset({"omniIntegrationProcedure", "omniIntegrationProcedures"}),
+    ".ouc-meta.xml": frozenset({"omniUiCard", "omniUiCards"}),
+    ".rpt-meta.xml": frozenset({"omniDataTransform", "omniDataTransforms"}),
 }
 
 _SIMPLE_EXT_MAP = {
@@ -171,6 +185,9 @@ def _classify_file(path: Path) -> SFFileType | None:
     """Classify a single file by compound extension."""
     suffix = _compound_suffix(path)
     if suffix in _COMPOUND_EXT_MAP:
+        allowed_dirs = _OMNI_DIR_MAP.get(suffix)
+        if allowed_dirs is not None and path.parent.name not in allowed_dirs:
+            return None
         return _COMPOUND_EXT_MAP[suffix]
     if suffix in _SIMPLE_EXT_MAP:
         return _SIMPLE_EXT_MAP[suffix]

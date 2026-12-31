@@ -9,6 +9,19 @@ This project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+- **OmniStudio metadata extraction (IT-0701).** Detects and extracts the four modern Metadata API OmniStudio types
+  (accepting both singular and plural directory spellings): `OmniScript` (`omniScripts/*.os-meta.xml`),
+  `OmniIntegrationProcedure` (`omniIntegrationProcedures/*.oip-meta.xml`), `OmniUiCard`
+  (`omniUiCard/*.ouc-meta.xml`), and `OmniDataTransform` (`omniDataTransforms/*.rpt-meta.xml`).
+  - Versioned files sharing the same root `<name>` merge deterministically into a single node per logical component.
+  - Extracts `EXTRACTED` edges for OmniScript → `OmniIntegrationProcedure` (`invokes`), OmniScript → local
+    `LWCComponent` (`uses`), OmniScript → `OmniDataTransform` (`invokes`), OmniScript / `OmniIntegrationProcedure` →
+    `ApexClass` (`calls`), `OmniUiCard` → `OmniIntegrationProcedure` (`invokes`), and `OmniDataTransform` → SObject /
+    `CustomField` (`references`; standard fields and `sampleDataSourceResponse` blobs produce no edges or field nodes).
+  - Unresolved OmniStudio mentions produce zero edges (no guessed stubs) and are recorded in the `omnistudio.references`
+    coverage ledger analyzer.
+
 ---
 
 ## [0.6.2] — 2026-12-31

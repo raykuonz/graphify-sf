@@ -54,6 +54,13 @@ from .object import (
     extract_field_set,
     extract_global_value_set,
 )
+from .omnistudio import (
+    extract_omni_data_transform,
+    extract_omni_integration_procedure,
+    extract_omni_script,
+    extract_omni_ui_card,
+    resolve_omnistudio,
+)
 from .profile import extract_permset, extract_profile
 from .reporting import (
     extract_dashboard,
@@ -148,6 +155,11 @@ _DISPATCH: dict[str, object] = {
     ".genAiPlannerBundle-meta.xml": extract_gen_ai_planner_bundle,
     ".aiAuthoringBundle-meta.xml": extract_ai_authoring_bundle,
     ".promptTemplate-meta.xml": extract_prompt_template,
+    # OmniStudio
+    ".os-meta.xml": extract_omni_script,
+    ".oip-meta.xml": extract_omni_integration_procedure,
+    ".ouc-meta.xml": extract_omni_ui_card,
+    ".rpt-meta.xml": extract_omni_data_transform,
     # Simple extensions
     ".cls": extract_apex_class,
     ".trigger": extract_apex_trigger,
@@ -626,6 +638,15 @@ def extract(
     # This must run BEFORE _resolve_cross_references so that edges to standard
     # objects are not downgraded from EXTRACTED to INFERRED.
     from ..build import _ensure_stub_nodes
+
+    # OmniStudio version merging + strict target resolution must run BEFORE
+    # _ensure_stub_nodes so missing Apex/LWC/IP/DataRaptor/CustomField targets
+    # never become stubs and are instead recorded in the coverage ledger.
+    for path, extra in resolve_omnistudio(all_nodes, all_edges).items():
+        key = Path(path)
+        if key in outcomes:
+            ok, sites, unresolved = outcomes[key]
+            outcomes[key] = (ok, sites, unresolved + extra)
 
     # Flow -> External Service -> Named Credential composition adds ledger-visible unresolved sites per Flow file.
     for path, extra in _compose_external_service_callouts(all_nodes, all_edges).items():

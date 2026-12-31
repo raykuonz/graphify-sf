@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<OmniUiCard xmlns="http://soap.sforce.com/2006/04/metadata">
+    <dataSourceConfig>{}</dataSourceConfig>
+    <isActive>true</isActive>
+    <name>SampleNoiseCard</name>
+    <omniUiCardType>Parent</omniUiCardType>
+    <propertySetConfig>{&quot;title&quot;:&quot;Sample Noise Card&quot;}</propertySetConfig>
+    <sampleDataSource>{&quot;ipMethod&quot;:&quot;quote_calculate&quot;,&quot;remoteClass&quot;:&quot;MyController&quot;}</sampleDataSource>
+    <sampleDataSourceResponse>{&quot;integrationProcedureKey&quot;:&quot;quote_calculate&quot;,&quot;ipMethod&quot;:&quot;quote_calculate&quot;,&quot;remoteClass&quot;:&quot;MyController&quot;,&quot;lwcName&quot;:&quot;quoteSummary&quot;,&quot;bundle&quot;:&quot;ContactExtractTBE&quot;}</sampleDataSourceResponse>
+    <versionNumber>1.0</versionNumber>
+</OmniUiCard>

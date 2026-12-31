@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<OmniScript xmlns="http://soap.sforce.com/2006/04/metadata">
+    <isActive>true</isActive>
+    <language>English</language>
+    <name>missing_ip_flow</name>
+    <omniProcessElements>
+        <name>IP_Missing</name>
+        <type>Integration Procedure Action</type>
+        <propertySetConfig>{&quot;integrationProcedureKey&quot;:&quot;nonexistent_ip&quot;}</propertySetConfig>
+    </omniProcessElements>
+    <subType>MissingIp</subType>
+    <type>Sales</type>
+    <versionNumber>1.0</versionNumber>
+</OmniScript>

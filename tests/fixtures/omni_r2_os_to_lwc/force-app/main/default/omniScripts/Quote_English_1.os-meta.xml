@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<OmniScript xmlns="http://soap.sforce.com/2006/04/metadata">
+    <isActive>true</isActive>
+    <language>English</language>
+    <name>quote_lwc_flow</name>
+    <omniProcessElements>
+        <name>CustomLWC1</name>
+        <type>Custom Lightning Web Component</type>
+        <propertySetConfig>{&quot;lwcName&quot;:&quot;quoteSummary&quot;,&quot;bStandalone&quot;:false}</propertySetConfig>
+    </omniProcessElements>
+    <subType>QuoteLwc</subType>
+    <type>Sales</type>
+    <versionNumber>1.0</versionNumber>
+</OmniScript>
