@@ -1,0 +1,56 @@
+{
+    "type": "sfdc_cms__view",
+    "title": "home",
+    "contentBody": {
+        "component": {
+            "id": "l0",
+            "type": "component",
+            "definition": "community_layout:sldsFlexibleLayout",
+            "children": [
+                {
+                    "id": "l1",
+                    "name": "content",
+                    "type": "region",
+                    "children": [
+                        {
+                            "id": "l2",
+                            "type": "component",
+                            "definition": "community_layout:section",
+                            "children": [
+                                {
+                                    "id": "l3",
+                                    "name": "col1",
+                                    "type": "region",
+                                    "children": [
+                                        {
+                                            "id": "l4",
+                                            "type": "component",
+                                            "definition": "dxp_records:detailPanel",
+                                            "children": [
+                                                {
+                                                    "id": "l5",
+                                                    "name": "inner",
+                                                    "type": "region",
+                                                    "children": [
+                                                        {
+                                                            "id": "l6",
+                                                            "type": "component",
+                                                            "definition": "c:deepWidget",
+                                                            "attributes": {}
+                                                        }
+                                                    ]
+                                                }
+                                            ]
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    ]
+                }
+            ]
+        },
+        "viewType": "home"
+    },
+    "urlName": "home"
+}

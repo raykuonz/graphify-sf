@@ -1,0 +1,13 @@
+{
+    "type": "sfdc_cms__theme",
+    "title": "Orphan_Theme",
+    "contentBody": {
+        "layouts": [
+            {
+                "layoutId": "missingLayout",
+                "layoutType": "Inner"
+            }
+        ]
+    },
+    "urlName": "orphan-theme"
+}

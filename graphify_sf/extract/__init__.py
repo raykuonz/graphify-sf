@@ -44,6 +44,12 @@ from .config import (
     extract_static_resource,
 )
 from .doc import extract_doc_file
+from .experience import (
+    extract_digital_experience_bundle,
+    extract_digital_experience_config,
+    extract_lwr_content_item,
+    resolve_experience_lwr,
+)
 from .flow import extract_flow
 from .layout import extract_layout
 from .lwc import extract_lwc_bundle
@@ -147,6 +153,9 @@ _DISPATCH: dict[str, object] = {
     ".role-meta.xml": extract_generic_config,
     ".site-meta.xml": extract_generic_config,
     ".network-meta.xml": extract_generic_config,
+    ".digitalExperience-meta.xml": extract_digital_experience_bundle,
+    ".digitalExperienceConfig-meta.xml": extract_digital_experience_config,
+    ".json": extract_lwr_content_item,
     # Agentforce
     ".bot-meta.xml": extract_bot,
     ".botVersion-meta.xml": extract_bot_version,
@@ -643,6 +652,14 @@ def extract(
     # _ensure_stub_nodes so missing Apex/LWC/IP/DataRaptor/CustomField targets
     # never become stubs and are instead recorded in the coverage ledger.
     for path, extra in resolve_omnistudio(all_nodes, all_edges).items():
+        key = Path(path)
+        if key in outcomes:
+            ok, sites, unresolved = outcomes[key]
+            outcomes[key] = (ok, sites, unresolved + extra)
+
+    # Experience Cloud LWR resolution runs before _ensure_stub_nodes so missing
+    # views/layouts/themes/LWCs never become stubs and count in the coverage ledger.
+    for path, extra in resolve_experience_lwr(all_nodes, all_edges).items():
         key = Path(path)
         if key in outcomes:
             ok, sites, unresolved = outcomes[key]

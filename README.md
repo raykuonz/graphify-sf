@@ -590,6 +590,14 @@ graphify-sf check-update . || graphify-sf . --update --no-viz
 | `OmniIntegrationProcedure` | `omniIntegrationProcedures/*.oip-meta.xml` | Server-side procedure logical `<name>`, Apex remote actions, DataRaptors, sub-procedures |
 | `OmniUiCard` | `omniUiCard/*.ouc-meta.xml` | FlexCard logical `<name>`, Integration Procedure data source (`dataSourceConfig`) |
 | `OmniDataTransform` | `omniDataTransforms/*.rpt-meta.xml` | DataRaptor logical `<name>`, referenced SObjects and custom (`__c`) fields |
+| `DigitalExperienceBundle` | `digitalExperiences/site/<Workspace>/<Workspace>.digitalExperience-meta.xml` | Experience Cloud LWR workspace bundle node |
+| `DigitalExperienceConfig` | `digitalExperienceConfigs/*.digitalExperienceConfig-meta.xml` | Experience Cloud LWR site configuration (`urlPathPrefix`, `space`) |
+| `DigitalExperienceRoute` | `digitalExperiences/site/<Workspace>/sfdc_cms__route/<apiName>/content.json` | LWR route item; links `routeType` → same-workspace view (`routes_to`) |
+| `DigitalExperienceView` | `digitalExperiences/site/<Workspace>/sfdc_cms__view/<apiName>/content.json` | LWR view item; links `themeLayoutType` → theme layout (composed via theme `layouts[]` or direct) and embedded `c:<name>` LWCs (`uses`) |
+| `DigitalExperienceTheme` | `digitalExperiences/site/<Workspace>/sfdc_cms__theme/<apiName>/content.json` | LWR theme item; links `layouts[].layoutId` → theme layouts (`uses`) |
+| `DigitalExperienceThemeLayout` | `digitalExperiences/site/<Workspace>/sfdc_cms__themeLayout/<apiName>/content.json` | LWR theme layout item; links embedded `c:<name>` LWCs (`uses`) |
+| `DigitalExperienceAppPage` | `digitalExperiences/site/<Workspace>/sfdc_cms__appPage/<apiName>/content.json` | LWR app page item; links `currentThemeId` → active theme (`uses`) |
+| `DigitalExperienceSite` / `BrandingSet` / `Styles` / `LanguageSettings` / `MobilePublisherConfig` | `digitalExperiences/site/<Workspace>/sfdc_cms__*/<apiName>/content.json` | One node per LWR content item folder labelled with its `apiName` (`DigitalExperienceSite`, `DigitalExperienceBrandingSet`, `DigitalExperienceStyles`, `DigitalExperienceLanguageSettings`, `DigitalExperienceMobilePublisherConfig`) |
 
 ### Edge Relations
 
@@ -604,7 +612,8 @@ graphify-sf check-update . || graphify-sf . --update --no-viz
 | `extends` | Apex class extends a superclass |
 | `implements` | Apex class implements an interface |
 | `invokes` | Flow calls a subflow, Agentforce action calls an Apex class / Flow, OmniScript calls an OmniIntegrationProcedure or OmniDataTransform, or OmniUiCard invokes an OmniIntegrationProcedure |
-| `uses` | LWC embeds a child LWC, QuickAction/OmniScript uses a local LWC bundle, or ExternalService uses a NamedCredential |
+| `uses` | LWC embeds a child LWC, QuickAction/OmniScript uses a local LWC bundle, ExternalService uses a NamedCredential, or Experience Cloud LWR items reference a theme, theme layout, or local `c:<name>` LWC |
+| `routes_to` | Experience Cloud LWR route (`sfdc_cms__route`) maps `routeType` to a same-workspace view (`sfdc_cms__view`) |
 | `makes_callout` | Apex class/trigger or Flow calls a Named Credential, External Service or external host (see below) |
 
 ### Integration endpoints and the coverage ledger
@@ -638,8 +647,8 @@ stub node (`stub: true`, no `source_file`); a real node always replaces a stub.
 
 `status` is `complete` when no file failed, `partial` or `failed` otherwise, and `not_run` when the analyzer did not run
 (a merged graph carries statuses only). `capabilities` lists the complete analyzers (currently `callout-edges.apex`,
-`callout-edges.flow-http`, and `omnistudio.references`). A graph without the block was never analysed. `unresolved`
-counts call sites or OmniStudio mentions that did not reach a known target in the project, so when it is above zero read
+`callout-edges.flow-http`, `experience-lwr.references`, and `omnistudio.references`). A graph without the block was never analysed. `unresolved`
+counts call sites, Experience Cloud LWR references, or OmniStudio mentions that did not reach a known target in the project, so when it is above zero read
 "nothing calls this target" as a candidate, not a fact. `graphify-sf stats` and the MCP `graph_stats` tool show the
 ledger.
 

@@ -1,0 +1,15 @@
+{
+    "type": "sfdc_cms__view",
+    "title": "Direct_Page",
+    "contentBody": {
+        "component": {
+            "id": "v2",
+            "type": "component",
+            "definition": "community_layout:sldsFlexibleLayout",
+            "children": []
+        },
+        "themeLayoutType": "directCustomLayout",
+        "viewType": "direct"
+    },
+    "urlName": "direct-page"
+}

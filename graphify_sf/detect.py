@@ -76,6 +76,8 @@ _COMPOUND_EXT_MAP = {
     ".role-meta.xml": SFFileType.CONFIG,
     ".site-meta.xml": SFFileType.EXPERIENCE,
     ".network-meta.xml": SFFileType.EXPERIENCE,
+    ".digitalExperience-meta.xml": SFFileType.EXPERIENCE,
+    ".digitalExperienceConfig-meta.xml": SFFileType.EXPERIENCE,
     ".workflow-meta.xml": SFFileType.AUTOMATION,
     ".approvalProcess-meta.xml": SFFileType.AUTOMATION,
     ".escalationRules-meta.xml": SFFileType.AUTOMATION,
@@ -181,6 +183,29 @@ def _compound_suffix(path: Path) -> str:
     return path.suffix if path.suffix else ""
 
 
+def _is_lwr_bundle_meta(path: Path) -> bool:
+    """Return True if *path* sits at ``digitalExperiences/site/<workspace>/<file>.digitalExperience-meta.xml``."""
+    return path.parent.parent.name == "site" and path.parent.parent.parent.name == "digitalExperiences"
+
+
+def _is_lwr_config_meta(path: Path) -> bool:
+    """Return True if *path* sits inside ``digitalExperienceConfigs/``."""
+    return path.parent.name in {"digitalExperienceConfig", "digitalExperienceConfigs"}
+
+
+def _is_lwr_content_json(path: Path) -> bool:
+    """Return True if *path* sits at ``digitalExperiences/site/<workspace>/sfdc_cms__*/<apiName>/content.json``."""
+    if path.name != "content.json":
+        return False
+    type_dir = path.parent.parent
+    ws_dir = type_dir.parent
+    return (
+        type_dir.name.startswith("sfdc_cms__")
+        and ws_dir.parent.name == "site"
+        and ws_dir.parent.parent.name == "digitalExperiences"
+    )
+
+
 def _classify_file(path: Path) -> SFFileType | None:
     """Classify a single file by compound extension."""
     suffix = _compound_suffix(path)
@@ -188,9 +213,15 @@ def _classify_file(path: Path) -> SFFileType | None:
         allowed_dirs = _OMNI_DIR_MAP.get(suffix)
         if allowed_dirs is not None and path.parent.name not in allowed_dirs:
             return None
+        if suffix == ".digitalExperience-meta.xml" and not _is_lwr_bundle_meta(path):
+            return None
+        if suffix == ".digitalExperienceConfig-meta.xml" and not _is_lwr_config_meta(path):
+            return None
         return _COMPOUND_EXT_MAP[suffix]
     if suffix in _SIMPLE_EXT_MAP:
         return _SIMPLE_EXT_MAP[suffix]
+    if _is_lwr_content_json(path):
+        return SFFileType.EXPERIENCE
     return None
 
 

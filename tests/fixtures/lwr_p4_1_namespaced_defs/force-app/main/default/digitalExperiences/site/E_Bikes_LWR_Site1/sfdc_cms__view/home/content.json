@@ -1,0 +1,34 @@
+{
+    "type": "sfdc_cms__view",
+    "title": "home",
+    "contentBody": {
+        "component": {
+            "id": "root",
+            "type": "component",
+            "definition": "community_layout:simpleThemeLayout",
+            "children": [
+                {
+                    "id": "r1",
+                    "name": "content",
+                    "type": "region",
+                    "children": [
+                        {
+                            "id": "c1",
+                            "type": "component",
+                            "definition": "otherns:hero",
+                            "attributes": {}
+                        },
+                        {
+                            "id": "c2",
+                            "type": "component",
+                            "definition": "community_builder:seoAssistant",
+                            "attributes": {}
+                        }
+                    ]
+                }
+            ]
+        },
+        "viewType": "home"
+    },
+    "urlName": "home"
+}

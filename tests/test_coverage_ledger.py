@@ -90,6 +90,7 @@ def test_every_analyzer_suffix_is_dispatched_to_the_intended_extractor():
     """A typo'd suffix would give eligible 0, which is 'complete': guard the table against that."""
     import graphify_sf.extract as ex
     from graphify_sf.extract.apex import extract_apex_class, extract_apex_trigger
+    from graphify_sf.extract.experience import extract_lwr_content_item
     from graphify_sf.extract.flow import extract_flow
     from graphify_sf.extract.omnistudio import (
         extract_omni_data_transform,
@@ -102,6 +103,7 @@ def test_every_analyzer_suffix_is_dispatched_to_the_intended_extractor():
         ".cls": extract_apex_class,
         ".trigger": extract_apex_trigger,
         ".flow-meta.xml": extract_flow,
+        ".json": extract_lwr_content_item,
         ".os-meta.xml": extract_omni_script,
         ".oip-meta.xml": extract_omni_integration_procedure,
         ".ouc-meta.xml": extract_omni_ui_card,
@@ -166,7 +168,11 @@ def test_a_truncated_flow_withholds_the_flow_capability(tmp_path, enabled):
     analysis = extract(detect(project), parallel=False)["analysis"]
     flow = analysis["callout-edges.flow-http"]
     assert (flow["status"], flow["eligible"], flow["analyzed"], flow["failed"]) == ("partial", 2, 1, 1)
-    assert _ledger.derive_capabilities(analysis) == ["callout-edges.apex", "omnistudio.references"]
+    assert _ledger.derive_capabilities(analysis) == [
+        "callout-edges.apex",
+        "experience-lwr.references",
+        "omnistudio.references",
+    ]
     _assert_invariant(analysis)
 
 
@@ -276,7 +282,12 @@ def test_pipeline_writes_the_block_once_at_the_top_level(tmp_path, enabled):
     data = _graph_json(out)
     block = data["graphify_sf"]
     assert block["version"] == __version__
-    assert block["capabilities"] == ["callout-edges.apex", "callout-edges.flow-http", "omnistudio.references"]
+    assert block["capabilities"] == [
+        "callout-edges.apex",
+        "callout-edges.flow-http",
+        "experience-lwr.references",
+        "omnistudio.references",
+    ]
     assert "graphify_sf" not in data["graph"], "the ledger must not be duplicated under 'graph'"
     _assert_invariant(block["analysis"])
 
@@ -285,7 +296,12 @@ def test_default_build_advertises_both_shipped_analyzers(tmp_path):
     """Both callout analyzers ship in 0.6.0; a clean build advertises both."""
     _, out = _build(tmp_path)
     block = _graph_json(out)["graphify_sf"]
-    assert block["capabilities"] == ["callout-edges.apex", "callout-edges.flow-http", "omnistudio.references"]
+    assert block["capabilities"] == [
+        "callout-edges.apex",
+        "callout-edges.flow-http",
+        "experience-lwr.references",
+        "omnistudio.references",
+    ]
     assert {v["status"] for v in block["analysis"].values()} == {"complete"}
 
 
@@ -485,5 +501,10 @@ def test_mcp_graph_stats_exposes_analysis_and_capabilities(tmp_path, enabled):
     _, out = _build(tmp_path)
     serve._ensure_graph(str(out / "graph.json"))
     stats = serve._tool_graph_stats({})
-    assert stats["capabilities"] == ["callout-edges.apex", "callout-edges.flow-http", "omnistudio.references"]
+    assert stats["capabilities"] == [
+        "callout-edges.apex",
+        "callout-edges.flow-http",
+        "experience-lwr.references",
+        "omnistudio.references",
+    ]
     assert stats["analysis"]["callout-edges.apex"]["status"] == "complete"

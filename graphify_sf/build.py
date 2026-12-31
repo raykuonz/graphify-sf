@@ -406,6 +406,10 @@ def deduplicate_by_label(nodes: list[dict], edges: list[dict]) -> tuple[list[dic
             # A credential, service or host is identified by its exact name: ``MyNC`` must not fold into ``My_NC``
             # (stub or real) just because both normalise alike, or edges would be re-pointed at the wrong target.
             unkeyed.append(node)
+        elif existing.get("workspace") != node.get("workspace"):
+            # Distinct Digital Experience workspaces can carry identically named items (e.g. ``home``);
+            # never conflate items across workspaces.
+            unkeyed.append(node)
         elif existing["id"] == node["id"] and (winner := prefer_real(existing, node)) is not None:
             # A real node beats a stub carrying the same id, regardless of order. Different ids are never
             # promoted this way: a stub ``MyNC`` must not be folded into a real ``My_NC``, nor an
