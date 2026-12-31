@@ -98,6 +98,11 @@ def test_every_analyzer_suffix_is_dispatched_to_the_intended_extractor():
         extract_lightning_message_channel,
     )
     from graphify_sf.extract.experience import extract_experience_json
+    from graphify_sf.extract.events import (
+        extract_platform_event_channel,
+        extract_platform_event_channel_member,
+    )
+    from graphify_sf.extract.experience import extract_lwr_content_item
     from graphify_sf.extract.flow import extract_flow
     from graphify_sf.extract.omnistudio import (
         extract_omni_data_transform,
@@ -124,6 +129,8 @@ def test_every_analyzer_suffix_is_dispatched_to_the_intended_extractor():
         ".oip-meta.xml": extract_omni_integration_procedure,
         ".ouc-meta.xml": extract_omni_ui_card,
         ".rpt-meta.xml": extract_omni_data_transform,
+        ".platformEventChannel-meta.xml": extract_platform_event_channel,
+        ".platformEventChannelMember-meta.xml": extract_platform_event_channel_member,
     }
     for name, spec in _ledger.ANALYZERS.items():
         assert spec["suffixes"], name
@@ -190,6 +197,7 @@ def test_a_truncated_flow_withholds_the_flow_capability(tmp_path, enabled):
         "experience-lwr.references",
         "experience.aura.references",
         "omnistudio.references",
+        "platform-events.references",
     ]
     _assert_invariant(analysis)
 
@@ -307,6 +315,7 @@ def test_pipeline_writes_the_block_once_at_the_top_level(tmp_path, enabled):
         "experience-lwr.references",
         "experience.aura.references",
         "omnistudio.references",
+        "platform-events.references",
     ]
     assert "graphify_sf" not in data["graph"], "the ledger must not be duplicated under 'graph'"
     _assert_invariant(block["analysis"])
@@ -323,6 +332,7 @@ def test_default_build_advertises_both_shipped_analyzers(tmp_path):
         "experience-lwr.references",
         "experience.aura.references",
         "omnistudio.references",
+        "platform-events.references",
     ]
     assert {v["status"] for v in block["analysis"].values()} == {"complete"}
 
@@ -530,5 +540,6 @@ def test_mcp_graph_stats_exposes_analysis_and_capabilities(tmp_path, enabled):
         "experience-lwr.references",
         "experience.aura.references",
         "omnistudio.references",
+        "platform-events.references",
     ]
     assert stats["analysis"]["callout-edges.apex"]["status"] == "complete"
